@@ -1,0 +1,9 @@
+{
+  "name": "068 숫자 재분배 퍼즐",
+  "short_name": "068",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#26976a",
+  "icons": [{ "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
