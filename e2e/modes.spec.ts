@@ -50,7 +50,7 @@ test("challenge uses only grid edges and restores after reload", async ({
   await page.goto("/");
   await page.getByText("새 게임 시작", { exact: true }).click();
   await choose(page, "도전");
-  await expect(page.locator(".grid .tile")).toHaveCount(6);
+  await expect(page.locator(".tiles .tile")).toHaveCount(6);
   const tiles = page.locator(".tile");
   const a = (await tiles.locator("b").allTextContents()).map(Number);
   const i = a.findIndex((v) => v > 0);
@@ -60,7 +60,7 @@ test("challenge uses only grid edges and restores after reload", async ({
   await expect(page.getByText("되돌리기")).toBeDisabled();
   await page.reload();
   await page.locator(".resume").click();
-  await expect(page.locator(".grid .tile[aria-pressed=true]")).toHaveCount(1);
+  await expect(page.locator(".tiles .tile[aria-pressed=true]")).toHaveCount(1);
 });
 test("timed round advances and ends on deadline", async ({ page }) => {
   await page.clock.install();
@@ -80,4 +80,50 @@ test("timed round advances and ends on deadline", async ({ page }) => {
   await page.reload();
   await page.locator(".resume").click();
   await expect(page.getByRole("dialog")).toContainText("최고 기록 1문제");
+});
+
+test("all modes share Challenge card geometry for each board size", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("새 게임 시작").click();
+  const layout = () =>
+    page.locator(".tile").evaluateAll((tiles) =>
+      tiles.map((tile) => {
+        const {
+          offsetLeft: x,
+          offsetTop: y,
+          offsetWidth: w,
+          offsetHeight: h,
+        } = tile as HTMLElement;
+        return [
+          x - (tiles[0] as HTMLElement).offsetLeft,
+          y - (tiles[0] as HTMLElement).offsetTop,
+          w,
+          h,
+          getComputedStyle(tile.querySelector("b")!).fontSize,
+        ];
+      }),
+    );
+  const reference = new Map<number, Awaited<ReturnType<typeof layout>>>();
+  for (const mode of ["도전", "클래식", "효율성", "데일리", "타임 어택"]) {
+    await choose(page, mode);
+    const counts =
+      mode === "데일리" ? [6] : mode === "타임 어택" ? [4] : [4, 6, 8, 10, 12];
+    for (const count of counts) {
+      if (counts.length > 1) {
+        await page.locator(".cardCount button").click();
+        await page
+          .getByRole("dialog")
+          .getByText("카드 " + count + "장", { exact: true })
+          .click();
+      }
+      const cards = await layout();
+      expect(cards).toHaveLength(count);
+      if (mode === "도전") {
+        expect(new Set(cards.map((c) => c[1])).size).toBe(count === 12 ? 4 : 2);
+        reference.set(count, cards);
+      } else expect(cards).toEqual(reference.get(count));
+    }
+  }
 });

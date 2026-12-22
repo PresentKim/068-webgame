@@ -103,17 +103,10 @@ export function Board({
       </section>
       <section
         ref={board}
-        style={
-          g.mode === "challenge"
-            ? {
-                gridTemplateColumns:
-                  "repeat(" + columns(digits.length) + ",1fr)",
-              }
-            : undefined
-        }
-        className={
-          "tiles n" + digits.length + (g.mode === "challenge" ? " grid" : "")
-        }
+        style={{
+          gridTemplateColumns: `repeat(${columns(digits.length)}, 1fr)`,
+        }}
+        className={"tiles n" + digits.length}
         aria-label={t.board}
       >
         {digits.map((d, i) => {

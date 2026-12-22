@@ -24,7 +24,7 @@ import { evaluateDigits, points } from "../game/evaluator";
 import { transferValue } from "../game/transfer";
 import { load, persist } from "../storage/gameStorage";
 
-import { type Mode, dayKey, adjacent, canSubmit } from "../game/modes";
+import { type Mode, dayKey, adjacent, canSubmit, columns } from "../game/modes";
 import { deadline } from "../game/rating";
 import { Rating } from "../components/Rating";
 import { ModePicker, ModeInfo } from "../components/Modes";
@@ -310,7 +310,13 @@ export default function App() {
                   aria-pressed={count === n}
                   onClick={() => (count === n ? close() : request(count))}
                 >
-                  <span className="miniCards" aria-hidden="true">
+                  <span
+                    className="miniCards"
+                    aria-hidden="true"
+                    style={{
+                      gridTemplateColumns: `repeat(${columns(count)}, 7px)`,
+                    }}
+                  >
                     {Array.from({ length: count }, (_, i) => (
                       <b key={i} />
                     ))}

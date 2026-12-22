@@ -159,11 +159,9 @@ nav svg {
 .miniCards {
   width: 60px;
   display: grid;
-  grid-auto-flow: column;
   align-items: stretch;
-  grid-template-rows: repeat(2, 10px);
-  grid-auto-columns: 7px;
-  gap: 3px;
+  height: 26px;
+  gap: 2px 3px;
   justify-content: center;
 }
 .miniCards b {
@@ -246,24 +244,16 @@ progress::-moz-progress-bar {
 }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
   gap: 14px;
   margin-top: 40px;
-}
-.n4,
-.n8 {
-  grid-template-columns: repeat(4, 1fr);
-}
-.n10 {
-  grid-template-columns: repeat(5, 1fr);
 }
 .tile {
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
   border-radius: 20px;
-  height: 146px;
-  gap: 14px;
+  height: 102px;
+  gap: 6px;
 }
 /* Keep the touch target stationary while the card rocks. */
 .tile .face {
@@ -288,7 +278,7 @@ progress::-moz-progress-bar {
   position: relative;
   width: 100%;
   text-align: center;
-  font-size: 64px;
+  font-size: 44px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.05em;
@@ -457,23 +447,12 @@ input {
     gap: 10px;
     margin-top: 26px;
   }
-  .n6,
-  .n12 {
-    grid-template-columns: repeat(3, 1fr);
-  }
   .tile {
-    height: clamp(92px, 26vw, 120px);
-    gap: 6px;
+    height: 86px;
     border-radius: 15px;
-  }
-  .tile b {
-    font-size: 46px;
   }
   .tile .caption {
     font-size: 13px;
-  }
-  .n10 .tile b {
-    font-size: 36px;
   }
   .n10 .tile .caption {
     font-size: 11px;
@@ -483,8 +462,9 @@ input {
     height: 76px;
     gap: 2px;
   }
+  .n10 .tile b,
   .n12 .tile b {
-    font-size: 32px;
+    font-size: 34px;
   }
   .guide {
     margin: 19px 0 21px;
@@ -549,15 +529,6 @@ input {
 
   .actions {
     margin-top: 20px;
-  }
-}
-@media (min-width: 701px) {
-  :is(.n8, .n10, .n12) .tile {
-    height: 112px;
-    gap: 6px;
-  }
-  :is(.n8, .n10, .n12) b {
-    font-size: 48px;
   }
 }
 @media (prefers-contrast: more) {
@@ -649,13 +620,6 @@ dialog .modeList button[aria-pressed="true"] {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.grid .tile {
-  height: 102px;
-  gap: 6px;
-}
-.grid .tile b {
-  font-size: 44px;
-}
 @media (max-width: 700px) {
   .toolbar .chooseMode {
     font-size: 15px;
@@ -667,18 +631,6 @@ dialog .modeList button[aria-pressed="true"] {
   .mission {
     font-size: 13px;
     padding: 9px 13px;
-  }
-  .grid .tile {
-    height: 86px;
-  }
-  .grid.n10 .tile,
-  .grid.n12 .tile {
-    height: 76px;
-    gap: 2px;
-  }
-  .grid.n10 .tile b,
-  .grid.n12 .tile b {
-    font-size: 34px;
   }
   dialog {
     padding: 18px;

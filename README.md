@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="docs/screenshots/welcome.png" width="32%" alt="Welcome screen with scoring and an example move" />
-  <img src="docs/screenshots/classic.png" width="32%" alt="Classic mode with a 1 selected as the source tile" />
+  <img src="docs/screenshots/classic.png" width="32%" alt="Classic mode with a 5 selected as the source tile" />
   <img src="docs/screenshots/cards.png" width="32%" alt="Card count picker with six cards selected" />
 </p>
 
@@ -17,7 +17,7 @@
 
 <p align="center">
   <img src="docs/screenshots/challenge.png" width="32%" alt="Challenge mode in the dark theme with eligible neighbors outlined" />
-  <img src="docs/screenshots/result.png" width="32%" alt="Three stars for scoring 11 points in 2 moves" />
+  <img src="docs/screenshots/result.png" width="32%" alt="Three stars for scoring 8 points in 2 moves" />
 </p>
 
 ![Classic mode on desktop](docs/screenshots/desktop.png)
