@@ -1,13 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <title>068</title>
+  <style>
+    .small { display: none }
+    @media (max-width: 20px) {
+      .regular { display: none }
+      .small { display: inline }
+    }
+  </style>
   <rect width="64" height="64" rx="12" fill="#f7f6f2"/>
   <g fill="none" stroke-width="5.25" stroke-linecap="round">
     <rect x="38.75" y="5.75" width="15.5" height="19" rx="7.75" stroke="#969b96"/>
-    <g transform="translate(0 2)">
-      <path d="M23.5 38C16.5 32.75 9.75 39 9.75 47.75C9.75 53 13.25 55.75 17.5 55.75C22 55.75 25.25 53 25.25 49.15C25.25 45.25 22 42.6 17.5 42.6C13.25 42.6 9.75 45.25 9.75 48.75" stroke="#b58b36"/>
+    <g class="regular" transform="translate(0 2)">
+      <path d="M21.5 35C15 35.5 9.75 42.75 9.75 49A7.75 6.75 0 1 0 17.5 42.25C13 42.25 9.75 45.25 9.75 49" stroke="#b58b36"/>
       <g stroke="#26976a">
         <ellipse cx="46.5" cy="41" rx="6.9" ry="4.75"/>
         <ellipse cx="46.5" cy="50.75" rx="7.75" ry="5"/>
+      </g>
+    </g>
+    <!-- Align the open shoulder and counters to the 16px browser tab grid. -->
+    <g class="small" transform="scale(4)" stroke-width="1.15">
+      <path d="M5.4 9.25Q2.5 9.5 2.5 13A2 1.5 0 1 0 4.5 11.5Q3 11.5 2.5 13" stroke="#b58b36"/>
+      <g stroke="#26976a">
+        <ellipse cx="11.5" cy="10.5" rx="1.8" ry="1.1"/>
+        <ellipse cx="11.5" cy="13" rx="2" ry="1.45"/>
       </g>
     </g>
   </g>
