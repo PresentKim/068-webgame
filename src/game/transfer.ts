@@ -1,10 +1,9 @@
 import { isDigit } from "./evaluator";
-// Reject an oversized fixed amount in full. Only MAX may adapt to capacity.
+// Each successful tap moves exactly one unit and creates one undo step.
 export function transferValue(
   digits: readonly number[],
   from: number,
   to: number,
-  amount: number | "max" = 1,
 ) {
   if (
     !Number.isInteger(from) ||
@@ -14,14 +13,13 @@ export function transferValue(
     to < 0 ||
     from >= digits.length ||
     to >= digits.length ||
-    !digits.every(isDigit)
+    !digits.every(isDigit) ||
+    digits[from] === 0 ||
+    digits[to] === 9
   )
     return null;
-  const capacity = Math.min(digits[from], 9 - digits[to]);
-  const value = amount === "max" ? capacity : amount;
-  if (!Number.isInteger(value) || value < 1 || value > capacity) return null;
   const next = [...digits];
-  next[from] -= value;
-  next[to] += value;
+  next[from]--;
+  next[to]++;
   return next;
 }

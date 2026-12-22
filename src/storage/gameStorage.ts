@@ -8,9 +8,9 @@ import {
   canSubmit,
   dailyPuzzle,
   dayKey,
-  duration,
   modes,
 } from "../game/modes";
+import { deadline, bonusPerStar } from "../game/rating";
 export const key = "068:save:v1";
 const natural = (n: number) => Number.isSafeInteger(n) && n >= 0;
 
@@ -26,8 +26,19 @@ export function restore(raw: string | null): SaveData {
     }
     data.records ??= blankRecords();
     const r = data.records;
+    r.sprintScore ??= 0;
+    g.runScore ??= 0;
+    g.bonusMs ??= 0;
+    g.lastStars ??= 0;
     if (
-      !Object.hasOwn(modes, g.mode) ||
+      ![g.runScore, g.bonusMs, g.lastStars, r.sprintScore].every(natural) ||
+      g.lastStars > 3 ||
+      g.bonusMs % bonusPerStar ||
+      g.bonusMs > 2 * g.solved * bonusPerStar
+    )
+      throw Error();
+    if (
+      !modes.includes(g.mode) ||
       ![r.challenge, r.efficiency, r.sprint, g.solved].every(natural) ||
       !r.daily ||
       typeof r.daily !== "object" ||
@@ -35,6 +46,8 @@ export function restore(raw: string | null): SaveData {
       !Object.values(r.daily).every((v) => natural(v.score) && natural(v.moves))
     )
       throw Error();
+    if (!["en", "ko", "auto"].includes(settings.language))
+      settings.language = "auto";
     const n = settings.defaultLength;
     if (
       (g.mode === "sprint" && n !== 4) ||
@@ -85,7 +98,6 @@ export function restore(raw: string | null): SaveData {
       typeof g.id !== "string" ||
       !g.id ||
       !natural(g.startedAt) ||
-      ![1, 2, 3, "max"].includes(g.transferAmount) ||
       !Array.isArray(g.history) ||
       g.history.length !== g.moveCount ||
       (g.selectedIndex !== null &&
@@ -94,7 +106,7 @@ export function restore(raw: string | null): SaveData {
         (g.status === "playing" && g.completedAt === null) ||
         (g.mode === "sprint" &&
           g.status === "expired" &&
-          g.completedAt === g.startedAt + duration) ||
+          g.completedAt === deadline(g)) ||
         (g.mode !== "sprint" &&
           g.status === "completed" &&
           g.completedAt !== null &&
@@ -103,8 +115,10 @@ export function restore(raw: string | null): SaveData {
       )
     )
       throw Error();
-    let prev = initialDigits,
-      amount = 0;
+    // Expand saves made before one-unit moves, including undo snapshots.
+    const legacy = "transferAmount" in g;
+    const history: typeof g.history = [];
+    let prev = initialDigits;
     for (const [i, snapshot] of [...g.history, g].entries()) {
       const d = snapshot.digits;
       if (
@@ -119,9 +133,33 @@ export function restore(raw: string | null): SaveData {
         const [a, b] = d.map((_, j) => j).filter((j) => d[j] !== prev[j]);
         if (!adjacent(n, a, b)) throw Error();
       }
-      amount += d.reduce((sum, v, j) => sum + Math.max(0, v - prev[j]), 0);
-      if (snapshot.transferredAmount !== amount) throw Error();
+      if (i) {
+        const from = d.findIndex((v, j) => v < prev[j]),
+          to = d.findIndex((v, j) => v > prev[j]);
+        const amount = d[to] - prev[to];
+        if (!legacy && amount !== 1) throw Error();
+        for (let step = 0; step < amount; step++) {
+          history.push({ digits: prev, moveCount: history.length });
+          if (step + 1 < amount) {
+            prev = [...prev];
+            prev[from]--;
+            prev[to]++;
+          }
+        }
+      }
+      if (
+        legacy &&
+        "transferredAmount" in snapshot &&
+        snapshot.transferredAmount !== history.length
+      )
+        throw Error();
       prev = d;
+    }
+    if (legacy) {
+      delete g.transferAmount;
+      if ("transferredAmount" in g) delete g.transferredAmount;
+      g.history = history;
+      g.moveCount = history.length;
     }
     return data;
   } catch {

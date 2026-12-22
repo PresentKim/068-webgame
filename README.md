@@ -1,56 +1,69 @@
 # 068
 
-숫자 사이에서 값을 옮겨 모든 자리를 0, 6, 8로 만드는 클래식 퍼즐입니다. React 19, TypeScript, Vite로 구현한 클라이언트 전용 게임입니다.
+068 is a number puzzle built with React 19, TypeScript, and Vite. Move units between digits until every tile shows **0, 6, or 8**. The game runs entirely in the browser.
 
-## 실행
+## Run locally
 
-Node.js 24와 npm 환경에서 검증했습니다.
+Tested with Node.js 24 and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-터미널에 표시되는 로컬 주소를 엽니다. 배포용 파일은 `npm run build`로 생성한 `dist/`에 있습니다. `npm run preview`로 빌드 결과를 확인할 수 있습니다.
+Open the URL printed by Vite. Run `npm run build` to generate the static site in `dist/` and `npm run preview` to serve the build locally. To package the built game as a single HTML file, run `node scripts/portable.mjs` after building. The output is `dist/068.html`.
 
-## 플레이
+## Languages
 
-- 기본은 6자리입니다. 상단 모드 이름 옆의 자리수 메뉴에서 4·6·8·10·12자리를 선택합니다. 각 크기의 최소 미완성 자리 수는 2·3·4·6·8개입니다. 첫 판은 0·6·8이 모두 보이는 무작위 문제를 우선합니다.
-- 값을 보낼 숫자를 누르고 받을 숫자를 누릅니다. 키보드에서는 Tab으로 이동하고 Enter 또는 Space로 선택합니다. 같은 자리를 다시 누르면 선택을 취소합니다.
-- 이전량은 1·2·3 또는 MAX입니다. 고정량을 보낼 수 없으면 이동하지 않습니다. MAX는 출발 값과 도착 자리의 남은 용량 중 작은 값만큼 보냅니다. 출발 값이 남으면 계속 선택됩니다.
-- 자리마다 0~9를 유지하며 총합은 일정합니다. 완성한 자리도 다시 조작할 수 있습니다. 시간과 이동 횟수 제한은 없습니다.
-- 0은 0점, 6은 1점, 8은 3점입니다. 전부 완성하면 직접 제출합니다. 미완성 상태의 점수는 잠정치로 최종 최대 점수보다 높을 수도 있습니다. 예를 들어 8·8·2·0은 잠정 6점이지만 총합 18의 최종 최대 점수는 3점입니다.
-- 되돌리기는 한 번의 이동을 취소합니다. 초기화는 같은 판의 시작 상태로 돌아갑니다. 제출 후 다시 도전하면 같은 문제로 새 판이 시작됩니다. 새 게임은 문제를 새로 뽑습니다.
+The game supports English and Korean. On first launch, Korean browser locales use Korean and other locales use English. Open **Settings → Language** to select English, 한국어, or the browser default. The selection persists across reloads. Changing languages keeps your board, history, records, and timer intact.
 
-## 게임 모드
+## How to play
 
-상단의 모드 이름을 눌러 전환합니다. 진행 중인 판을 바꾸면 기존 문제는 종료됩니다. 기록은 브라우저별로 저장됩니다.
+1. Select a tile to send units from, then select a receiving tile. For example, moving one unit from 7 to 5 makes two 6s. Use Tab to navigate and Enter or Space to select.
+2. Each successful tap on a receiving tile moves exactly one unit and counts as one move. Digits stay between 0 and 9 and their sum stays constant.
+3. The source stays selected while it has units left. Select it again to deselect it. Finished tiles remain playable.
+4. Score 0 points for each 0, 1 point for each 6, and 3 points for each 8. Submit when all tiles are finished. The game reveals the maximum score only after submission. The progress bar tracks finished tiles.
 
-| 모드 | 목표와 기록 |
-| --- | --- |
-| 클래식 | 4~12자리에서 자유롭게 완성하고 제출합니다. |
-| 도전 | 상하좌우로 인접한 자리만 이용해 최대 점수를 달성합니다. 파란 테두리는 현재 이전량을 받을 수 있는 이웃입니다. |
-| 데일리 | 한국 시간 자정 기준으로 같은 날짜의 6자리 문제가 공유됩니다. 재도전 중 최고 점수와 동점일 때 가장 적은 이동 횟수를 기록합니다. 자정을 넘긴 판은 시작일에 기록되며 ‘오늘 문제’로 새 날짜의 퍼즐을 열 수 있습니다. |
-| 효율성 | 최소 이전량으로 최대 점수를 달성합니다. 불필요한 이동을 되돌리거나 초기화할 수 있습니다. |
-| 타임 어택 | 90초 동안 4자리 퍼즐을 제출하면 바로 다음 문제가 열립니다. 해결한 문제 수로 최고 기록을 갱신합니다. 새로고침하거나 탭을 전환해도 시간은 계속 흐릅니다. |
+| Stars | Requirement                                | Time Attack bonus |
+| ----- | ------------------------------------------ | ----------------- |
+| ★☆☆   | Finish the board                           | 0 seconds         |
+| ★★☆   | Earn the maximum score                     | 2 seconds         |
+| ★★★   | Earn the maximum score in the fewest moves | 4 seconds         |
 
-## 계산과 저장
+The live score can exceed the best possible final score on an unfinished board. For example, 8, 8, 2, 0 shows 6 points, but the best finished board with a sum of 18 scores 3.
 
-6 네 개를 8 세 개와 0 하나로 바꾸면 총합을 유지하며 5점을 더 얻습니다. 최적해에서 6의 개수는 최대 세 개이므로 총합을 2로 나눈 값의 나머지로 최적 구성을 상수 시간에 계산합니다. 총합 38의 최댓값은 8 네 개, 6 한 개, 0 한 개로 13점입니다.
+**Undo** reverses one transfer. **Reset** restores the initial board. After submitting, **Try again** starts another attempt. In Time Attack it starts a fresh timed round.
 
-결과의 최소 이전량은 시작 배열과 최적 배열을 각각 정렬하고 절댓값 차이의 합을 2로 나눈 값입니다. 한 번에 여러 단위를 옮길 수 있어 최소 조작 횟수와는 다릅니다.
+## Game modes
 
-브라우저의 `068:save:v1`에 현재 판, 이동 기록, 설정과 통계를 저장합니다. 통계에는 제출한 판의 점수와 최대 점수 연속 달성 기록이 반영됩니다. 플레이 시간은 진행 중 탭이 보이는 동안 집계합니다. 손상된 저장 데이터는 새 게임으로 복구합니다. 소리와 진동은 기본적으로 꺼져 있으며 기기 지원 여부에 따라 동작합니다.
+Select the mode name above the board to switch modes. Switching ends the current game. Classic, Challenge, and Efficiency support 4, 6, 8, 10, and 12 digits, with at least 2, 3, 4, 6, and 8 unfinished tiles respectively. The first game favors a six-digit board that shows all three scoring digits.
 
-## 구조
+| Mode        | Goal                                                                                                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classic     | Finish any valid board with no time or move limit.                                                                                                                                                                                                       |
+| Challenge   | Reach the top score using only horizontal and vertical neighbors. Blue outlines mark eligible destinations for the selected tile.                                                                                                                        |
+| Daily       | Solve the same six-digit board as everyone else. A new puzzle opens at midnight in Korea (UTC+9). The highest score wins, with fewer moves breaking ties. A game carried past midnight counts toward its start date. Select Today to open the new board. |
+| Efficiency  | The minimum move count is visible. Earn three stars to record a win.                                                                                                                                                                                     |
+| Time Attack | Start with 90 seconds. Each submission adds the board score to your total and advances to the next puzzle. Each star beyond the first adds two seconds. Reloading or switching tabs does not stop the clock.                                             |
 
-- `src/game/` — React와 독립적인 최적해, 문제 생성, 채점, 이전, 효율 계산 및 상태 전이
-- `src/storage/` — 버전과 이동 기록 검증, LocalStorage 입출력
-- `src/app/`, `src/components/`, `src/styles/` — 게임 조작, 보드, 대화상자와 반응형 테마
-- `tests/` — Vitest 단위 테스트 및 완전탐색 대조
-- `e2e/` — Playwright 데스크톱 및 터치 환경 검증
+## Scoring and storage
 
-## 검증
+Replacing four 6s with three 8s and a 0 preserves the sum and adds five points. An optimal board therefore needs at most three 6s. For a feasible sum S, the solver finds their count in constant time using `(4 - (S / 2) % 4) % 4`. With six tiles and a sum of 38, four 8s, one 6, and one 0 score 13 points.
+
+For unrestricted transfers, sort the initial digits and the optimal digits separately. Half the sum of their pairwise absolute differences is the minimum move count. For Challenge, the solver compares optimal layouts using minimum-cost flow along grid edges. Each step between neighboring tiles counts separately.
+
+The browser stores the current game, move history, settings, and statistics in local storage under `068:save:v1`. Older multi-unit moves are expanded into individual undo steps. Records are specific to the browser and site origin. Play time counts while the game tab is visible. Invalid saves fall back to a fresh game. Sound and vibration are off by default and depend on device support.
+
+## Project layout
+
+- `src/game/` contains the solver, generator, scoring, transfers, mode rules, and reducer.
+- `src/storage/` validates and restores saved state.
+- `src/i18n.ts` contains the language resolver and typed translations.
+- `src/app/`, `src/components/`, and `src/styles/` implement the interface and responsive themes.
+- `tests/` covers game logic, including exhaustive comparisons with the solver.
+- `e2e/` exercises desktop and mobile interactions in Chromium.
+
+## Verification
 
 ```sh
 npm run typecheck
@@ -60,4 +73,4 @@ npx playwright install chromium
 npm run e2e
 ```
 
-E2E는 빌드된 파일을 포트 5189에서 자동으로 미리보기합니다. 코드를 바꾼 후에는 E2E 전에 다시 빌드하세요.
+Playwright serves the production build on port 5189. Rebuild after source changes before running the browser tests.

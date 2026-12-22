@@ -74,15 +74,14 @@ it("evaluates partial and completed boards", () => {
 });
 it("preserves sum and bounds for all pairs", () => {
   for (let a = 0; a <= 9; a++)
-    for (let b = 0; b <= 9; b++)
-      for (let k = 0; k <= 10; k++) {
-        const input = Object.freeze([a, b]);
-        const result = transferValue(input, 0, 1, k);
-        if (k && a >= k && b + k <= 9) {
-          expect(result).toEqual([a - k, b + k]);
-          expect(evaluate(result!).total).toBe(a + b);
-        } else expect(result).toBeNull();
-      }
-  expect(transferValue([7, 8], 0, 1, "max")).toEqual([6, 9]);
+    for (let b = 0; b <= 9; b++) {
+      const input = Object.freeze([a, b]);
+      const result = transferValue(input, 0, 1);
+      if (a > 0 && b < 9) {
+        expect(result).toEqual([a - 1, b + 1]);
+        expect(evaluate(result!).total).toBe(a + b);
+      } else expect(result).toBeNull();
+    }
+  expect(transferValue([7, 8], 0, 1)).toEqual([6, 9]);
   expect(transferValue([7, 8], 0, 0)).toBeNull();
 });

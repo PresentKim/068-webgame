@@ -31,36 +31,36 @@ it("recovers corrupt saves", () => {
   for (const raw of ["{", "{}", JSON.stringify(bad)])
     expect(restore(raw).currentGame.digits).toHaveLength(6);
 });
-it("retains selection and totals across mixed amounts until depleted", () => {
+it("migrates previous multi-unit transfers into single undo steps", () => {
+  const save = freshSave();
   const game = newGame(6, {
     initialDigits: [8, 1, 8, 4, 8, 9],
     solution: calculateOptimalSolution(38, 6)!,
   });
-  let save = { ...freshSave(), currentGame: game };
-  save = reducer(save, { type: "SELECT_DIGIT", index: 5 });
-  save = reducer(save, { type: "SET_TRANSFER_AMOUNT", amount: 3 });
-  const before = save;
-  expect(reducer(save, { type: "TRANSFER", index: 0 })).toBe(save);
-  save = reducer(save, { type: "TRANSFER", index: 3 });
-  expect(save.currentGame).toMatchObject({
-    selectedIndex: 5,
-    transferredAmount: 3,
-    moveCount: 1,
-  });
-  save = reducer(save, { type: "SET_TRANSFER_AMOUNT", amount: "max" });
-  const moved = reducer(save, { type: "TRANSFER", index: 1 });
-  expect(moved.currentGame).toMatchObject({
-    selectedIndex: null,
-    transferredAmount: 9,
+  const legacy = {
+    ...game,
+    transferAmount: "max",
+    digits: [8, 7, 8, 7, 8, 0],
     moveCount: 2,
-  });
-  expect(restore(JSON.stringify(moved))).toEqual(moved);
-  const undo = reducer(moved, { type: "UNDO" });
-  expect(undo.currentGame).toEqual({
-    ...save.currentGame,
-    selectedIndex: null,
-  });
-  expect(reducer(undo, { type: "UNDO" }).currentGame.digits).toEqual(
-    before.currentGame.digits,
-  );
+    transferredAmount: 9,
+    history: [
+      { digits: game.digits, moveCount: 0, transferredAmount: 0 },
+      { digits: [8, 1, 8, 7, 8, 6], moveCount: 1, transferredAmount: 3 },
+    ],
+  };
+  let restored = restore(JSON.stringify({ ...save, currentGame: legacy }));
+  expect(restored.currentGame.moveCount).toBe(9);
+  expect(restore(JSON.stringify(restored))).toEqual(restored);
+  for (let i = 8; i >= 0; i--) {
+    const before = restored.currentGame.digits;
+    restored = reducer(restored, { type: "UNDO" });
+    expect(restored.currentGame.moveCount).toBe(i);
+    expect(
+      before.reduce(
+        (a, x, j) => a + Math.abs(x - restored.currentGame.digits[j]),
+        0,
+      ),
+    ).toBe(2);
+  }
+  expect(restored.currentGame.digits).toEqual(game.digits);
 });

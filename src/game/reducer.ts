@@ -1,3 +1,4 @@
+import { bonusPerStar, deadline, starsFor, minimumMoves } from "./rating";
 import { evaluateDigits } from "./evaluator";
 import { transferValue } from "./transfer";
 import { generatePuzzle, difficulties, type Puzzle } from "./generator";
@@ -8,21 +9,20 @@ import {
   canSubmit,
   dailyPuzzle,
   dayKey,
-  duration,
   type Mode,
   type Records,
 } from "./modes";
 export interface GameSnapshot {
   digits: number[];
   moveCount: number;
-  transferredAmount: number;
 }
-export type Amount = 1 | 2 | 3 | "max";
 export interface GameState extends GameSnapshot {
   id: string;
   puzzle: Puzzle;
   selectedIndex: number | null;
-  transferAmount: Amount;
+  bonusMs: number;
+  runScore: number;
+  lastStars: number;
   history: GameSnapshot[];
   startedAt: number;
   completedAt: number | null;
@@ -31,6 +31,7 @@ export interface GameState extends GameSnapshot {
   solved: number;
 }
 export interface Settings {
+  language: "auto" | "ko" | "en";
   theme: "system" | "light" | "dark";
   defaultLength: number;
   soundEnabled: boolean;
@@ -69,10 +70,11 @@ export function newGame(
     puzzle,
     digits: puzzle.initialDigits,
     selectedIndex: null,
-    transferAmount: 1,
+    bonusMs: 0,
+    runScore: 0,
+    lastStars: 0,
     history: [],
     moveCount: 0,
-    transferredAmount: 0,
     startedAt: now,
     mode,
     solved: 0,
@@ -100,6 +102,7 @@ export function freshSave(): SaveData {
     records: blankRecords(),
     currentGame,
     settings: {
+      language: "auto",
       theme: "system",
       defaultLength: 6,
       soundEnabled: false,
@@ -124,7 +127,6 @@ export type Action =
   | { type: "SUBMIT"; now: number; next?: GameState }
   | { type: "EXPIRE"; now: number }
   | { type: "UNDO" | "RESET" }
-  | { type: "SET_TRANSFER_AMOUNT"; amount: Amount }
   | { type: "SELECT_DIGIT" | "TRANSFER"; index: number };
 
 export function reducer(save: SaveData, action: Action): SaveData {
@@ -151,22 +153,16 @@ export function reducer(save: SaveData, action: Action): SaveData {
     action.type === "EXPIRE" ||
     (action.type === "SUBMIT" &&
       g.mode === "sprint" &&
-      action.now >= g.startedAt + duration)
+      action.now >= deadline(g))
   ) {
-    if (g.mode !== "sprint" || action.now < g.startedAt + duration) return save;
+    if (g.mode !== "sprint" || action.now < deadline(g)) return save;
     return patch({
       status: "expired",
       selectedIndex: null,
-      completedAt: g.startedAt + duration,
+      completedAt: deadline(g),
     });
   }
-  const {
-    digits,
-    moveCount,
-    transferredAmount,
-    selectedIndex: from,
-    history,
-  } = g;
+  const { digits, moveCount, selectedIndex: from, history } = g;
   switch (action.type) {
     case "TIME":
       return {
@@ -184,19 +180,16 @@ export function reducer(save: SaveData, action: Action): SaveData {
         (g.mode === "challenge" && !adjacent(digits.length, from, action.index))
       )
         return save;
-      const next = transferValue(digits, from, action.index, g.transferAmount);
+      const next = transferValue(digits, from, action.index);
       if (!next) return save;
       // Snapshots share immutable arrays. Only successful transfers enter history.
       return patch({
         digits: next,
         selectedIndex: next[from] ? from : null,
         moveCount: moveCount + 1,
-        transferredAmount: transferredAmount + digits[from] - next[from],
-        history: [...history, { digits, moveCount, transferredAmount }],
+        history: [...history, { digits, moveCount }],
       });
     }
-    case "SET_TRANSFER_AMOUNT":
-      return patch({ transferAmount: action.amount });
     case "UNDO":
       return history.length
         ? patch({
@@ -211,13 +204,12 @@ export function reducer(save: SaveData, action: Action): SaveData {
         history: [],
         selectedIndex: null,
         moveCount: 0,
-        transferredAmount: 0,
-        transferAmount: 1,
       });
     case "SUBMIT": {
       if (!canSubmit(g)) return save;
       const { score } = evaluateDigits(digits);
       const records = { ...save.records };
+      const perfect = score === g.puzzle.solution.maxScore;
       let currentGame: GameState = {
         ...g,
         status: "completed",
@@ -226,11 +218,19 @@ export function reducer(save: SaveData, action: Action): SaveData {
       };
       if (g.mode === "sprint") {
         if (action.next?.mode !== "sprint") return save;
+        const stars = starsFor(g, minimumMoves(g.puzzle, g.mode));
         currentGame = {
           ...action.next,
+          lastStars: stars,
+          bonusMs: g.bonusMs + (stars - 1) * bonusPerStar,
+          runScore: g.runScore + score,
           startedAt: g.startedAt,
           solved: g.solved + 1,
         };
+        records.sprintScore = Math.max(
+          records.sprintScore,
+          currentGame.runScore,
+        );
         records.sprint = Math.max(records.sprint, currentGame.solved);
       } else if (g.mode === "daily") {
         const day = dayKey(g.startedAt);
@@ -244,8 +244,12 @@ export function reducer(save: SaveData, action: Action): SaveData {
             ...records.daily,
             [day]: { score, moves: moveCount },
           };
-      } else if (g.mode !== "classic") records[g.mode]++;
-      const perfect = score === g.puzzle.solution.maxScore;
+      } else if (g.mode === "challenge" && perfect) records.challenge++;
+      else if (
+        g.mode === "efficiency" &&
+        starsFor(g, minimumMoves(g.puzzle, g.mode)) === 3
+      )
+        records.efficiency++;
       const currentStreak = perfect ? s.currentStreak + 1 : 0;
       return {
         ...save,

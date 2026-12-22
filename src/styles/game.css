@@ -267,32 +267,58 @@ progress::-moz-progress-bar {
   grid-template-columns: repeat(5, 1fr);
 }
 .tile {
-  background: var(--paper);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
   border-radius: 20px;
-  border: 1px solid var(--line);
   height: 146px;
-  flex-direction: column;
   gap: 14px;
+}
+/* Keep the touch target stationary while the card rocks. */
+.tile .face {
+  background: var(--paper);
+  border-radius: inherit;
+  border: 1px solid var(--line);
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: inherit;
+  pointer-events: none;
   box-shadow:
     0 4px 0 var(--line),
     0 6px 9px var(--shade);
 }
+.digit-window {
+  width: 100%;
+  overflow: hidden;
+}
 .tile b {
+  position: relative;
+  width: 100%;
+  text-align: center;
   font-size: 64px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.05em;
 }
-.tile span {
+.digit-window b[data-previous]::before {
+  content: attr(data-previous);
+  position: absolute;
+  inset: 0;
+  transform: translateY(-100%);
+}
+.digit-window b[data-direction="down"]::before {
+  transform: translateY(100%);
+}
+.tile .caption {
   font-size: 15px;
   line-height: 20px;
   font-weight: 700;
   color: var(--sub);
 }
-.d0,
-.d6,
-.d8,
-.tile[aria-pressed="true"] {
+.legend :is(.d0, .d6, .d8),
+.tile:is(.d0, .d6, .d8, [aria-pressed="true"]) .face {
   background: var(--fill);
   color: white;
   border-color: transparent;
@@ -312,7 +338,7 @@ progress::-moz-progress-bar {
 .tile[aria-pressed="true"] {
   --fill: var(--blue);
 }
-:is(.d0, .d6, .d8, [aria-pressed="true"]) span {
+.tile:is(.d0, .d6, .d8, [aria-pressed="true"]) .caption {
   color: white;
 }
 .guide {
@@ -333,37 +359,14 @@ progress::-moz-progress-bar {
 .error {
   color: var(--error);
 }
-.transfer {
-  border-top: 1px solid var(--line);
-  padding-top: 30px;
-  font-weight: 700;
-}
-.options {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  width: 70%;
-  padding: 5px;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
-.options button {
-  font-size: 18px;
-  border-radius: 11px;
-  font-weight: 800;
-  color: var(--sub);
-}
-.options button:last-child {
-  font-size: 15px;
-  letter-spacing: 0.01em;
-}
-.options [aria-pressed="true"],
 .primary {
   background: var(--green);
   color: white;
   box-shadow: 0 2px 4px #0001;
 }
 .actions {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
   display: grid;
   grid-template-columns: 1fr 1fr 1.5fr;
   gap: 14px;
@@ -478,13 +481,13 @@ input {
   .tile b {
     font-size: 46px;
   }
-  .tile span {
+  .tile .caption {
     font-size: 13px;
   }
   .n10 .tile b {
     font-size: 36px;
   }
-  .n10 .tile span {
+  .n10 .tile .caption {
     font-size: 11px;
   }
   .n12 .tile,
@@ -505,23 +508,6 @@ input {
   .guide svg {
     width: 15px;
   }
-  .transfer {
-    padding-top: 21px;
-    font-size: 14px;
-  }
-  .transfer span {
-    gap: 6px;
-  }
-  .options {
-    width: 74%;
-    padding: 3px;
-  }
-  .options button {
-    font-size: 16px;
-  }
-  .options button:last-child {
-    font-size: 13px;
-  }
   .actions {
     margin: 18px 0;
     gap: 8px;
@@ -533,8 +519,7 @@ input {
     gap: 5px;
     border-radius: 13px;
   }
-  .actions svg,
-  .transfer svg {
+  .actions svg {
     width: 17px;
   }
 }
@@ -573,9 +558,7 @@ input {
   .guide {
     margin: 22px 0 26px;
   }
-  .transfer {
-    padding-top: 24px;
-  }
+
   .actions {
     margin-top: 20px;
   }
@@ -723,4 +706,154 @@ dialog .modeList button[aria-pressed="true"] {
     gap: 10px;
     font-size: 16px;
   }
+}
+@media (max-width: 370px) {
+  :lang(en) .toolbar button > svg:first-child {
+    display: none;
+  }
+  :lang(en) .toolbar button,
+  :lang(en) .mode span {
+    white-space: nowrap;
+    gap: 3px;
+  }
+  :lang(en) .legend b {
+    padding: 10px 3px;
+    font-size: 14px;
+  }
+}
+.stars,
+.bonus {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.stars span {
+  --delay: 70ms;
+  position: relative;
+  flex-direction: column;
+  color: var(--sub);
+}
+.stars span:nth-child(2) {
+  --delay: 280ms;
+}
+.stars span:nth-child(3) {
+  --delay: 490ms;
+}
+.stars svg {
+  stroke-width: 1.6;
+}
+.stars .slot {
+  color: var(--gray);
+  opacity: 0.55;
+}
+.stars .award {
+  position: absolute;
+  top: 0;
+  color: #ffbc36;
+  stroke: #eba21d;
+}
+.stars.large {
+  align-items: flex-start;
+  margin: 20px 0 22px;
+  padding: 22px 4px 16px;
+  background: var(--soft);
+  border-radius: 17px;
+}
+.stars.large span {
+  flex: 1;
+  gap: 5px;
+  text-align: center;
+  font-size: clamp(11px, 3.4vw, 14px);
+  font-weight: 700;
+}
+.stars.large .earned {
+  color: var(--ink);
+}
+.stars.large svg {
+  width: 50px;
+  height: 50px;
+}
+.stars.large .award {
+  filter: drop-shadow(0 3px 0 #b9771733);
+}
+.stars.large small {
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+}
+@keyframes selected-card {
+  0%,
+  100% {
+    rotate: -2.5deg;
+  }
+  50% {
+    rotate: 2.5deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile[aria-pressed="true"] .face {
+    animation: selected-card 1.15s ease-in-out -0.2875s infinite;
+  }
+  .stars .award {
+    animation: award-star 440ms ease-out var(--delay) both;
+  }
+  .stars.large .earned::after {
+    content: "";
+    position: absolute;
+    top: 25px;
+    height: 4px;
+    width: 4px;
+    background: transparent;
+    border-radius: 50%;
+    box-shadow:
+      0 -29px #ffbc36,
+      25px -14px #f2a921,
+      25px 14px #ffbc36,
+      -25px 14px #ffbc36,
+      -25px -14px #f2a921;
+    animation: star-spark 380ms ease-out calc(var(--delay) + 130ms) both;
+  }
+}
+@keyframes award-star {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.15) rotate(-25deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.22) rotate(7deg);
+  }
+  74% {
+    transform: scale(0.94) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes star-spark {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  32% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+.bonus {
+  justify-content: center;
+  margin: 0 0 14px;
+  gap: 12px;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 700;
+}
+.bonus b {
+  color: var(--accent);
 }

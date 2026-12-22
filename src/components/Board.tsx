@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import {
   Trophy,
   Sigma,
@@ -10,6 +11,7 @@ import { evaluateDigits, points } from "../game/evaluator";
 
 import { transferValue } from "../game/transfer";
 import { adjacent, columns, goalHint } from "../game/modes";
+import { useText } from "../i18n";
 export function Board({
   game: g,
   error,
@@ -19,42 +21,88 @@ export function Board({
   error: string;
   onTile: (i: number) => void;
 }) {
+  const t = useText(),
+    hint = goalHint(g);
   const { digits, selectedIndex: from } = g;
   const { total, score, invalidCount, isValid } = evaluateDigits(digits);
-  const max = g.puzzle.solution.maxScore;
+  const board = useRef<HTMLElement>(null);
+  const previous = useRef(digits);
+
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = digits;
+    // Only a successful transfer pushes the previous board onto the undo stack.
+    const moved = g.history.at(-1)?.digits === before;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    board.current?.querySelectorAll(".face").forEach((face, i) => {
+      if (moved && digits[i] === before[i]) return;
+      // Restart the transfer effects without interrupting selection rotation.
+      for (const animation of face.getAnimations({ subtree: true })) {
+        if (animation.id.startsWith("transfer-")) animation.cancel();
+      }
+      if (!moved || reduced) return;
+      const sending = digits[i] < before[i];
+      face.animate(
+        [
+          { scale: 1 },
+          { scale: sending ? 0.88 : 1.1, offset: 0.35 },
+          { scale: sending ? 1.025 : 0.975, offset: 0.72 },
+          { scale: 1 },
+        ],
+        { id: "transfer-bounce", duration: 270, easing: "ease-out" },
+      );
+      // Move both numbers on a single track so the old digit exits as the new one enters.
+      const track = face.querySelector("b")!;
+      track.dataset.previous = String(before[i]);
+      track.dataset.direction = sending ? "down" : "up";
+      track.animate(
+        [
+          { transform: sending ? "translateY(-100%)" : "translateY(100%)" },
+          { transform: "translateY(0)" },
+        ],
+        {
+          id: "transfer-slide",
+          duration: 220,
+          easing: "cubic-bezier(.25,.1,.25,1)",
+        },
+      );
+    });
+  }, [digits, g.history]);
+
   return (
     <>
-      <section className="stats" aria-label="게임 정보">
+      <section className="stats" aria-label={t.info}>
         <div>
           <span>
             <Trophy />
-            {score > max ? "잠정 점수" : "현재 점수"}
+            {t.score}
           </span>
-          <strong>
-            {score} <small>/ {max}</small>
-          </strong>
+          <strong>{score}</strong>
           <progress
-            aria-label="점수 진행률"
-            value={Math.min(max, score)}
-            max={max}
+            aria-label={t.progress}
+            value={digits.length - invalidCount}
+            max={digits.length}
           />
         </div>
         <div>
           <span>
             <Sigma />
-            숫자 총합
+            {t.sum}
           </span>
           <strong>{total}</strong>
         </div>
         <div>
           <span>
             <ArrowLeftRight />
-            이동 횟수
+            {t.moves}
           </span>
           <strong>{g.moveCount}</strong>
         </div>
       </section>
       <section
+        ref={board}
         style={
           g.mode === "challenge"
             ? {
@@ -66,16 +114,16 @@ export function Board({
         className={
           "tiles n" + digits.length + (g.mode === "challenge" ? " grid" : "")
         }
-        aria-label="숫자 보드"
+        aria-label={t.board}
       >
         {digits.map((d, i) => {
           const selected = i === from;
           const value = points.get(d);
           const label = selected
-            ? "선택됨"
+            ? t.selected
             : value === undefined
               ? "—"
-              : value + "점";
+              : t.points(value);
           return (
             <button
               key={i}
@@ -86,23 +134,22 @@ export function Board({
                 (g.mode === "challenge" &&
                 from !== null &&
                 adjacent(digits.length, from, i) &&
-                transferValue(digits, from, i, g.transferAmount)
+                transferValue(digits, from, i)
                   ? " neighbor"
                   : "")
               }
               aria-label={
-                i +
-                1 +
-                "번째 숫자 " +
-                d +
-                ", " +
-                (label === "—" ? "미완성" : label)
+                t.tile(i + 1, d) + ", " + (label === "—" ? t.incomplete : label)
               }
               aria-pressed={selected}
               onClick={() => onTile(i)}
             >
-              <b>{d}</b>
-              <span>{label}</span>
+              <span className="face">
+                <span aria-hidden="true" className="digit-window">
+                  <b>{d}</b>
+                </span>
+                <span className="caption">{label}</span>
+              </span>
             </button>
           );
         })}
@@ -111,15 +158,16 @@ export function Board({
         <span role="status" className={error ? "error" : ""}>
           {isValid && from === null ? <CheckCircle2 /> : <Hand />}
           {error ||
-            goalHint(g) ||
+            (hint && t[hint]) ||
             (isValid && from === null
-              ? "완성했어요! 점수를 제출할 수 있어요."
+              ? t.ready
               : from === null
-                ? "값을 보낼 숫자를 선택하세요."
-                : digits[from] + " 선택됨 · 받을 숫자를 선택하세요.")}
+                ? t.send
+                : t.receive(digits[from]))}
         </span>
         <span className="count" aria-live="polite">
-          <CheckCircle2 /> {digits.length - invalidCount} / {digits.length} 완성
+          <CheckCircle2 /> {digits.length - invalidCount} / {digits.length}{" "}
+          {t.complete}
         </span>
       </div>
     </>

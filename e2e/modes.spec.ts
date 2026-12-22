@@ -40,6 +40,7 @@ test("daily and efficiency record results", async ({ page }) => {
   await choose(page, "효율성");
   await solve(page);
   await expect(page.getByRole("dialog")).toContainText("최대 점수 달성");
+  await expect(page.locator(".stars .earned")).toHaveCount(3);
 });
 test("challenge uses only grid edges and restores after reload", async ({
   page,
@@ -66,7 +67,9 @@ test("timed round advances and ends on deadline", async ({ page }) => {
   await expect(page.locator(".mission")).toContainText("1문제 해결");
   await page.reload();
   await expect(page.locator(".mission")).toContainText("1문제 해결");
-  await page.clock.fastForward(91000);
+  await expect(page.locator(".bonus")).toContainText("+4초");
+  await expect(page.locator(".bonus .earned")).toHaveCount(3);
+  await page.clock.fastForward(95000);
   await expect(page.getByRole("dialog")).toContainText("시간 종료");
   await page.reload();
   await expect(page.getByRole("dialog")).toContainText("최고 기록 1문제");

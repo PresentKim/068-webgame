@@ -26,7 +26,7 @@ it("migrates the classic save without dropping settings or progress", () => {
   expect(
     restore(
       JSON.stringify(old, (k, v) =>
-        ["mode", "records", "solved"].includes(k) ? undefined : v,
+        ["mode", "records", "solved", "language"].includes(k) ? undefined : v,
       ),
     ),
   ).toEqual(old);
@@ -47,7 +47,7 @@ it("rejects wrapping, diagonals and distant transfers and accepts vertical moves
     expect(seen.size).toBe(n);
   }
 });
-it("requires the optimum and minimum units in efficiency", () => {
+it("accepts completed boards without revealing the best score", () => {
   const g = newGame(
     6,
     {
@@ -57,13 +57,10 @@ it("requires the optimum and minimum units in efficiency", () => {
     "efficiency",
   );
   g.digits = [8, 0, 8, 6, 8, 8];
-  g.transferredAmount = 3;
-  expect(canSubmit(g)).toBe(false);
-  g.transferredAmount = 2;
   expect(canSubmit(g)).toBe(true);
   g.mode = "challenge";
   g.digits = [8, 6, 6, 6, 6, 6];
-  expect(canSubmit(g)).toBe(false);
+  expect(canSubmit(g)).toBe(true);
 });
 it("preserves the sprint clock across submissions, resets and reloads, rejects late scores", () => {
   const t = 123000;
@@ -82,7 +79,7 @@ it("preserves the sprint clock across submissions, resets and reloads, rejects l
   expect(save.currentGame).toMatchObject({ startedAt: t, solved: 1 });
   const ended = reducer(solved(), {
     type: "SUBMIT",
-    now: t + duration,
+    now: t + duration + save.currentGame.bonusMs,
     next: make(),
   });
   expect(ended.currentGame.status).toBe("expired");

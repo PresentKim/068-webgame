@@ -3,20 +3,14 @@ import { calculateMinimumTransfer } from "./efficiency";
 import { evaluateDigits } from "./evaluator";
 import type { GameState } from "./reducer";
 
-export const modes = {
-  classic: ["클래식", "제한 없이 최고 점수를 노려보세요."],
-  challenge: [
-    "도전",
-    "상하좌우로 붙어 있는 숫자끼리만 옮겨 최대 점수를 만드세요.",
-  ],
-  daily: ["데일리", "매일 한국 시간 자정에 모두에게 같은 6자리 문제가 열려요."],
-  efficiency: ["효율성", "가장 적은 양을 옮겨 최대 점수를 만드세요."],
-  sprint: [
-    "타임 어택",
-    "90초 동안 4자리 문제를 최대한 많이 푸세요. 선택 즉시 시작해요.",
-  ],
-} as const;
-export type Mode = keyof typeof modes;
+export const modes = [
+  "classic",
+  "challenge",
+  "daily",
+  "efficiency",
+  "sprint",
+] as const;
+export type Mode = (typeof modes)[number];
 export const duration = 90000;
 export const dayKey = (now: number) =>
   new Date(now + 9 * 3600000).toISOString().slice(0, 10);
@@ -44,37 +38,24 @@ export function adjacent(n: number, a: number, b: number) {
 export const budget = (g: GameState) =>
   calculateMinimumTransfer(g.puzzle.initialDigits, g.puzzle.solution);
 export function canSubmit(g: GameState) {
-  const { isValid, score } = evaluateDigits(g.digits);
-  if (!isValid || g.status !== "playing") return false;
-  if (g.mode === "efficiency" && g.transferredAmount !== budget(g))
-    return false;
-  return (
-    !["challenge", "efficiency"].includes(g.mode) ||
-    score === g.puzzle.solution.maxScore
-  );
+  return g.status === "playing" && evaluateDigits(g.digits).isValid;
 }
 export function goalHint(g: GameState) {
-  if (g.status !== "playing") return "게임이 끝났어요.";
-  if (
-    g.mode === "efficiency" &&
-    g.transferredAmount +
-      calculateMinimumTransfer(g.digits, g.puzzle.solution) >
-      budget(g)
-  )
-    return "최소 이전량을 넘겨요. 되돌려 보세요.";
-  if (evaluateDigits(g.digits).isValid && !canSubmit(g))
-    return "최대 점수까지 더 높여 보세요.";
+  if (g.status !== "playing") return "ended";
+  if (g.mode === "efficiency" && g.moveCount > budget(g)) return "overBudget";
   return "";
 }
 export interface Records {
   challenge: number;
   efficiency: number;
   sprint: number;
+  sprintScore: number;
   daily: Record<string, { score: number; moves: number }>;
 }
 export const blankRecords = (): Records => ({
   challenge: 0,
   efficiency: 0,
   sprint: 0,
+  sprintScore: 0,
   daily: {},
 });
