@@ -2,6 +2,23 @@
 
 068 is a number puzzle built with React 19, TypeScript, and Vite. Move units between digits until every tile shows **0, 6, or 8**. The game runs entirely in the browser.
 
+**[Play 068 on GitHub Pages](https://presentkim.github.io/068-webgame/)**
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/classic.png" width="32%" alt="Classic mode with a 1 selected as the source tile" />
+  <img src="docs/screenshots/challenge.png" width="32%" alt="Challenge mode in the dark theme with eligible neighbors outlined" />
+  <img src="docs/screenshots/result.png" width="32%" alt="Three stars for scoring 5 points in 3 moves" />
+</p>
+
+<details>
+<summary>Desktop view</summary>
+
+![Classic mode on desktop](docs/screenshots/desktop.png)
+
+</details>
+
 ## Run locally
 
 Tested with Node.js 24 and npm.
