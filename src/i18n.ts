@@ -38,7 +38,7 @@ const en = {
     ],
     daily: [
       "Daily",
-      "Everyone gets the same six digits each day at midnight in Korea (UTC+9).",
+      "Everyone gets the same six-card puzzle at midnight in Korea (UTC+9).",
     ],
     efficiency: [
       "Efficiency",
@@ -49,8 +49,8 @@ const en = {
       "Score points in 90 seconds. Each star after the first adds 2 seconds.",
     ],
   } satisfies Record<Mode, string[]>,
-  digits: (n: number) => n + " digits",
-  size: "Board size",
+  cards: (n: number) => n + " cards",
+  size: "Card count",
   today: "Today",
   restart: "Restart",
   undo: "Undo",
@@ -83,9 +83,9 @@ const en = {
     `Challenge wins: ${c} · Efficiency wins: ${e}`,
   other: (d: number, s: number) =>
     `Daily puzzles solved: ${d} · Time Attack best: ${s}`,
-  bestScores: "Best scores by board size",
+  bestScores: "Best scores by card count",
   confirm: (mode: string, n: number) =>
-    `End this game and start ${mode} with ${n} digits?`,
+    `End this game and start ${mode} with ${n} cards?`,
   start: "Start",
   timeUp: "Time’s up!",
   solved: (n: number) => n + " solved",
@@ -149,7 +149,7 @@ const ko: typeof en = {
     ],
     daily: [
       "데일리",
-      "매일 한국 시간 자정에 모두에게 같은 6자리 문제가 열려요.",
+      "매일 한국 시간 자정에 같은 카드 6장으로 모두가 도전해요.",
     ],
     efficiency: ["효율성", "최소 이동으로 최대 점수를 만드세요."],
     sprint: [
@@ -157,8 +157,8 @@ const ko: typeof en = {
       "90초 안에 점수를 쌓으세요. 두 번째와 세 번째 별은 각각 2초를 더해요.",
     ],
   },
-  digits: (n) => n + "자리",
-  size: "자리수",
+  cards: (n) => "카드 " + n + "장",
+  size: "카드 수",
   today: "오늘 문제",
   restart: "재시작",
   undo: "되돌리기",
@@ -189,9 +189,9 @@ const ko: typeof en = {
   records: "모드별 기록",
   wins: (c, e) => `도전 성공 ${c}회 · 효율성 성공 ${e}회`,
   other: (d, s) => `데일리 완료 ${d}일 · 타임 어택 최고 ${s}문제`,
-  bestScores: "자리수별 최고 점수",
+  bestScores: "카드 수별 최고 점수",
   confirm: (mode, n) =>
-    `진행 중인 문제를 종료하고 ${mode} ${n}자리 게임을 시작할까요?`,
+    `진행 중인 문제를 종료하고 카드 ${n}장으로 ${mode} 게임을 시작할까요?`,
   start: "시작하기",
   timeUp: "시간 종료!",
   solved: (n) => n + "문제 해결",

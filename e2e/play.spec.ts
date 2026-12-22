@@ -91,7 +91,13 @@ test("settings, all sizes and corrupted save", async ({ page, isMobile }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   if (isMobile) await page.setViewportSize({ width: 320, height: 680 });
   for (const n of [4, 8, 10, 12, 6]) {
-    await page.getByLabel("자리수").selectOption(String(n));
+    await page.getByRole("button", { name: /^카드 수 ·/ }).click();
+    const picker = page.getByRole("dialog", { name: "카드 수" });
+    await expect(picker.getByRole("button", { pressed: true })).toHaveCount(1);
+    await picker
+      .getByRole("button", { name: "카드 " + n + "장", exact: true })
+      .click();
+    await expect(picker).toHaveCount(0);
     await expect(page.locator(".tile")).toHaveCount(n);
     expect(
       await page.evaluate(

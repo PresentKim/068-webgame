@@ -64,7 +64,6 @@ select {
 button,
 span,
 .row,
-.mode,
 nav {
   display: flex;
   align-items: center;
@@ -92,8 +91,7 @@ button:active:enabled {
     transform: translateY(-3px);
   }
 }
-:focus-visible,
-.mode:focus-within {
+:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 4px;
 }
@@ -153,34 +151,38 @@ nav svg {
   padding: 0 4px;
   font-size: 15px;
 }
-.mode {
-  position: relative;
-  gap: 10px;
-  font-size: 17px;
-}
-.mode svg:first-child {
-  color: var(--accent);
-  width: 23px;
-  height: 23px;
-}
-.mode span {
-  border-left: 1px solid var(--line);
-  padding-left: 13px;
-  margin-left: 3px;
+.cardCount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--sub);
   font-size: 15px;
+  white-space: nowrap;
 }
-.mode svg:last-of-type {
+.cardCount::before {
+  content: "";
+  height: 18px;
+  border-left: 1px solid var(--line);
+}
+.cardCount svg {
   width: 16px;
 }
-.mode select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 44px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0;
+.miniCards {
+  width: 60px;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: stretch;
+  grid-template-rows: repeat(2, 10px);
+  grid-auto-columns: 7px;
+  gap: 3px;
+  justify-content: center;
+}
+.miniCards b {
+  background: var(--sub);
+  border-radius: 2px;
+}
+.modeList [aria-pressed="true"] .miniCards b {
+  background: var(--accent);
 }
 .stats {
   display: grid;
@@ -452,7 +454,7 @@ input {
   .stats span,
   .guide,
   .toolbar button,
-  .mode span {
+  .cardCount {
     font-size: 13px;
     gap: 5px;
   }
@@ -673,7 +675,7 @@ dialog .modeList button[aria-pressed="true"] {
     font-size: 15px;
   }
   .switches,
-  .mode {
+  .cardCount {
     gap: 6px;
   }
   .mission {
@@ -708,11 +710,11 @@ dialog .modeList button[aria-pressed="true"] {
   }
 }
 @media (max-width: 370px) {
-  :lang(en) .toolbar button > svg:first-child {
+  :lang(en) .toolbar button:not([aria-haspopup]) > svg:first-child {
     display: none;
   }
   :lang(en) .toolbar button,
-  :lang(en) .mode span {
+  :lang(en) .cardCount {
     white-space: nowrap;
     gap: 3px;
   }

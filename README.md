@@ -7,13 +7,18 @@
 ## Screenshots
 
 <p align="center">
+  <img src="docs/screenshots/welcome.png" width="32%" alt="Welcome screen with scoring and an example move" />
   <img src="docs/screenshots/classic.png" width="32%" alt="Classic mode with a 1 selected as the source tile" />
-  <img src="docs/screenshots/challenge.png" width="32%" alt="Challenge mode in the dark theme with eligible neighbors outlined" />
-  <img src="docs/screenshots/result.png" width="32%" alt="Three stars for scoring 5 points in 3 moves" />
+  <img src="docs/screenshots/cards.png" width="32%" alt="Card count picker with six cards selected" />
 </p>
 
 <details>
-<summary>Desktop view</summary>
+<summary>Challenge, results, and desktop view</summary>
+
+<p align="center">
+  <img src="docs/screenshots/challenge.png" width="32%" alt="Challenge mode in the dark theme with eligible neighbors outlined" />
+  <img src="docs/screenshots/result.png" width="32%" alt="Three stars for scoring 2 points in 3 moves" />
+</p>
 
 ![Classic mode on desktop](docs/screenshots/desktop.png)
 
@@ -36,7 +41,7 @@ The game supports English and Korean. On first launch, Korean browser locales us
 
 ## How to play
 
-The welcome screen shows the scoring rules and an example before the board opens. Select **Start new game** for a fresh six-digit Classic puzzle. If you have a saved game, choose **Continue** to resume it or **Last result** to review a finished game. The welcome screen does not add to play time. An active Time Attack round still keeps its original deadline.
+The welcome screen shows the scoring rules and an example before the board opens. Select **Start new game** for a fresh six-card Classic puzzle. If you have a saved game, choose **Continue** to resume it or **Last result** to review a finished game. The welcome screen does not add to play time. An active Time Attack round still keeps its original deadline.
 
 1. Select a tile to send units from, then select a receiving tile. For example, moving one unit from 7 to 5 makes two 6s. Use Tab to navigate and Enter or Space to select.
 2. Each successful tap on a receiving tile moves exactly one unit and counts as one move. Digits stay between 0 and 9 and their sum stays constant.
@@ -55,15 +60,15 @@ The live score can exceed the best possible final score on an unfinished board. 
 
 ## Game modes
 
-Select the mode name above the board to switch modes. Switching ends the current game. Classic, Challenge, and Efficiency support 4, 6, 8, 10, and 12 digits, with at least 2, 3, 4, 6, and 8 unfinished tiles respectively. The first game favors a six-digit board that shows all three scoring digits.
+Select the mode name above the board to switch modes. Select the card count beside it to change the number of cards. Daily and Time Attack use fixed counts. Switching ends the current game. Classic, Challenge, and Efficiency support 4, 6, 8, 10, and 12 cards, with at least 2, 3, 4, 6, and 8 unfinished tiles respectively. The first game favors a six-card board that shows all three scoring digits.
 
-| Mode        | Goal                                                                                                                                                                                                                                                     |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Classic     | Finish any valid board with no time or move limit.                                                                                                                                                                                                       |
-| Challenge   | Reach the top score using only horizontal and vertical neighbors. Blue outlines mark eligible destinations for the selected tile.                                                                                                                        |
-| Daily       | Solve the same six-digit board as everyone else. A new puzzle opens at midnight in Korea (UTC+9). The highest score wins, with fewer moves breaking ties. A game carried past midnight counts toward its start date. Select Today to open the new board. |
-| Efficiency  | The minimum move count is visible. Earn three stars to record a win.                                                                                                                                                                                     |
-| Time Attack | Start with 90 seconds. Each submission adds the board score to your total and advances to the next puzzle. Each star beyond the first adds two seconds. Reloading or switching tabs does not stop the clock.                                             |
+| Mode        | Goal                                                                                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classic     | Finish any valid board with no time or move limit.                                                                                                                                                                                                      |
+| Challenge   | Reach the top score using only horizontal and vertical neighbors. Blue outlines mark eligible destinations for the selected tile.                                                                                                                       |
+| Daily       | Solve the same six-card board as everyone else. A new puzzle opens at midnight in Korea (UTC+9). The highest score wins, with fewer moves breaking ties. A game carried past midnight counts toward its start date. Select Today to open the new board. |
+| Efficiency  | The minimum move count is visible. Earn three stars to record a win.                                                                                                                                                                                    |
+| Time Attack | Start with 90 seconds. Each submission adds the board score to your total and advances to the next puzzle. Each star beyond the first adds two seconds. Reloading or switching tabs does not stop the clock.                                            |
 
 ## Scoring and storage
 

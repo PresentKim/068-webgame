@@ -36,6 +36,7 @@ type DialogName =
   | "settings"
   | "result"
   | "picker"
+  | "size"
   | "newGame";
 let audio: AudioContext | undefined;
 function feedback(settings: Preferences) {
@@ -220,25 +221,19 @@ export default function App() {
                   {modes[g.mode][0]}
                   <ChevronDown />
                 </button>
-                <label className="mode">
-                  <span>{t.digits(n)}</span>
-                  {!daily && !sprint && (
-                    <>
-                      <ChevronDown />
-                      <select
-                        aria-label={t.size}
-                        value={n}
-                        onChange={(e) => request(Number(e.target.value))}
-                      >
-                        {[...difficulties.keys()].map((k) => (
-                          <option key={k} value={k}>
-                            {t.digits(k)}
-                          </option>
-                        ))}
-                      </select>
-                    </>
+                <div className="cardCount">
+                  {daily || sprint ? (
+                    <span>{t.cards(n)}</span>
+                  ) : (
+                    <button
+                      aria-haspopup="dialog"
+                      aria-label={t.size + " · " + t.cards(n)}
+                      onClick={() => open("size")}
+                    >
+                      {t.cards(n)} <ChevronDown />
+                    </button>
                   )}
-                </label>
+                </div>
               </div>
               <button onClick={() => request(n)}>
                 <Shuffle /> {daily ? t.today : sprint ? t.restart : t.newGame}
@@ -306,6 +301,25 @@ export default function App() {
           }
           close={close}
         >
+          {modal === "size" && (
+            <div className="modeList">
+              {[...difficulties.keys()].map((count) => (
+                <button
+                  key={count}
+                  aria-pressed={count === n}
+                  onClick={() => (count === n ? close() : request(count))}
+                >
+                  <span className="miniCards" aria-hidden="true">
+                    {Array.from({ length: count }, (_, i) => (
+                      <b key={i} />
+                    ))}
+                  </span>
+                  {t.cards(count)}
+                  {count === n && <Check aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          )}
           {modal === "picker" && (
             <ModePicker mode={g.mode} choose={(mode) => request(n, mode)} />
           )}
@@ -406,7 +420,7 @@ export default function App() {
               <h3>{t.bestScores}</h3>
               {[...difficulties.keys()].map((k) => (
                 <p key={k} className="row">
-                  {t.digits(k)}{" "}
+                  {t.cards(k)}{" "}
                   <b>
                     {s.bestScoreByLength[k] === undefined
                       ? "—"
