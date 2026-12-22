@@ -36,6 +36,8 @@ The game supports English and Korean. On first launch, Korean browser locales us
 
 ## How to play
 
+The welcome screen shows the scoring rules and an example before the board opens. Select **Start new game** for a fresh six-digit Classic puzzle. If you have a saved game, choose **Continue** to resume it or **Last result** to review a finished game. The welcome screen does not add to play time. An active Time Attack round still keeps its original deadline.
+
 1. Select a tile to send units from, then select a receiving tile. For example, moving one unit from 7 to 5 makes two 6s. Use Tab to navigate and Enter or Space to select.
 2. Each successful tap on a receiving tile moves exactly one unit and counts as one move. Digits stay between 0 and 9 and their sum stays constant.
 3. The source stays selected while it has units left. Select it again to deselect it. Finished tiles remain playable.

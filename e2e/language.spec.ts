@@ -4,6 +4,7 @@ test("language follows the browser and persists without changing gameplay", asyn
   page,
 }) => {
   await page.goto("/");
+  await page.getByText("Start new game", { exact: true }).click();
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const html = page.locator("html");
@@ -22,6 +23,7 @@ test("language follows the browser and persists without changing gameplay", asyn
   await expect(html).toHaveAttribute("lang", "ko");
   await button("닫기").click();
   await page.reload();
+  await page.locator(".resume").click();
   await expect(button("게임 모드 · 데일리")).toBeVisible();
   expect(await tiles.locator("b").allTextContents()).toEqual(after);
   await button("되돌리기").click();
@@ -39,6 +41,7 @@ test("language follows the browser and persists without changing gameplay", asyn
 test("English fits a narrow screen across all modes", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
+  await page.getByText("Start new game", { exact: true }).click();
   for (const name of [
     "Classic",
     "Challenge",

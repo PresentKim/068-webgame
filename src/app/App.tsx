@@ -11,6 +11,7 @@ import {
   Layers,
 } from "lucide-react";
 import { Board } from "../components/Board";
+import { Welcome } from "../components/Welcome";
 import { Modal } from "../components/Modal";
 import {
   newGame,
@@ -65,7 +66,8 @@ export default function App() {
   const n = g.digits.length,
     done = g.status !== "playing";
   const { score } = evaluateDigits(g.digits);
-  const [modal, open] = useState<DialogName>(done ? "result" : "");
+  const [welcome, setWelcome] = useState(true);
+  const [modal, open] = useState<DialogName>("");
   const [pending, setPending] = useState({ length: n, mode: g.mode });
   const sprint = g.mode === "sprint";
   const daily = g.mode === "daily";
@@ -81,13 +83,14 @@ export default function App() {
   }, [settings.theme]);
   const last = useRef(Date.now());
   function tick() {
+    if (welcome) return;
     const now = Date.now();
     if (last.current && now > last.current)
       dispatch({ type: "TIME", ms: now - last.current });
     last.current = document.hidden ? 0 : now;
   }
   useEffect(() => {
-    if (done) return;
+    if (welcome || done) return;
     last.current = document.hidden ? 0 : Date.now();
     const timer = setInterval(tick, 10000);
     document.addEventListener("visibilitychange", tick);
@@ -97,7 +100,7 @@ export default function App() {
       document.removeEventListener("visibilitychange", tick);
       window.removeEventListener("pagehide", tick);
     };
-  }, [done, g.id]);
+  }, [welcome, done, g.id]);
   useEffect(() => {
     if (!sprint || done) return;
     function update() {
@@ -106,13 +109,19 @@ export default function App() {
       if (time >= deadline(g)) {
         tick();
         dispatch({ type: "EXPIRE", now: time });
-        open("result");
+        if (!welcome) open("result");
       }
     }
     update();
     const id = setInterval(update, 200);
     return () => clearInterval(id);
-  }, [sprint, done, g.startedAt, g.bonusMs]);
+  }, [welcome, sprint, done, g.startedAt, g.bonusMs]);
+  function beginClassic() {
+    // Reuse the introductory puzzle only before the very first game.
+    const puzzle = s.gamesStarted === 0 ? g.puzzle : undefined;
+    dispatch({ type: "NEW_GAME", game: newGame(6, puzzle, "classic") });
+    setWelcome(false);
+  }
   function start(length: number, retry = false, mode: Mode = g.mode) {
     setNow(Date.now());
     tick();
@@ -185,88 +194,105 @@ export default function App() {
         </div>
       </header>
       <main className="shell">
-        <div className="row toolbar">
-          <div className="switches">
-            <button
-              className="chooseMode"
-              onClick={() => open("picker")}
-              aria-label={t.picker + " · " + modes[g.mode][0]}
-            >
-              <Layers />
-              {modes[g.mode][0]}
-              <ChevronDown />
-            </button>
-            <label className="mode">
-              <span>{t.digits(n)}</span>
-              {!daily && !sprint && (
-                <>
+        {welcome ? (
+          <Welcome
+            start={beginClassic}
+            savedLabel={
+              s.gamesStarted
+                ? (done ? t.previous : t.resume) + " · " + modes[g.mode][0]
+                : undefined
+            }
+            resume={() => {
+              setWelcome(false);
+              if (done) open("result");
+            }}
+          />
+        ) : (
+          <>
+            <div className="row toolbar">
+              <div className="switches">
+                <button
+                  className="chooseMode"
+                  onClick={() => open("picker")}
+                  aria-label={t.picker + " · " + modes[g.mode][0]}
+                >
+                  <Layers />
+                  {modes[g.mode][0]}
                   <ChevronDown />
-                  <select
-                    aria-label={t.size}
-                    value={n}
-                    onChange={(e) => request(Number(e.target.value))}
-                  >
-                    {[...difficulties.keys()].map((k) => (
-                      <option key={k} value={k}>
-                        {t.digits(k)}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              )}
-            </label>
-          </div>
-          <button onClick={() => request(n)}>
-            <Shuffle /> {daily ? t.today : sprint ? t.restart : t.newGame}
-          </button>
-        </div>
-        <ModeInfo g={g} seconds={done ? 0 : seconds} />
-        <Board game={g} error={error ? t[error] : ""} onTile={tile} />
-        <div className="actions">
-          <button
-            disabled={done || !g.history.length}
-            onClick={() => {
-              warn("");
-              dispatch({ type: "UNDO" });
-            }}
-          >
-            <Undo2 />
-            {t.undo}
-          </button>
-          <button
-            disabled={done}
-            onClick={() => {
-              warn("");
-              dispatch({ type: "RESET" });
-            }}
-          >
-            <RotateCcw />
-            {t.reset}
-          </button>
-          <button
-            className="primary"
-            disabled={!done && !canSubmit(g)}
-            onClick={() => {
-              if (!done) {
-                tick();
-                const time = Date.now();
-                dispatch({
-                  type: "SUBMIT",
-                  now: time,
-                  next: sprint
-                    ? newGame(4, undefined, "sprint", time)
-                    : undefined,
-                });
-                warn("");
-                if (sprint && time < deadline(g)) return;
-              }
-              open("result");
-            }}
-          >
-            <Check />
-            {done ? t.view : t.submit}
-          </button>
-        </div>
+                </button>
+                <label className="mode">
+                  <span>{t.digits(n)}</span>
+                  {!daily && !sprint && (
+                    <>
+                      <ChevronDown />
+                      <select
+                        aria-label={t.size}
+                        value={n}
+                        onChange={(e) => request(Number(e.target.value))}
+                      >
+                        {[...difficulties.keys()].map((k) => (
+                          <option key={k} value={k}>
+                            {t.digits(k)}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
+                </label>
+              </div>
+              <button onClick={() => request(n)}>
+                <Shuffle /> {daily ? t.today : sprint ? t.restart : t.newGame}
+              </button>
+            </div>
+            <ModeInfo g={g} seconds={done ? 0 : seconds} />
+            <Board game={g} error={error ? t[error] : ""} onTile={tile} />
+            <div className="actions">
+              <button
+                disabled={done || !g.history.length}
+                onClick={() => {
+                  warn("");
+                  dispatch({ type: "UNDO" });
+                }}
+              >
+                <Undo2 />
+                {t.undo}
+              </button>
+              <button
+                disabled={done}
+                onClick={() => {
+                  warn("");
+                  dispatch({ type: "RESET" });
+                }}
+              >
+                <RotateCcw />
+                {t.reset}
+              </button>
+              <button
+                className="primary"
+                disabled={!done && !canSubmit(g)}
+                onClick={() => {
+                  if (!done) {
+                    tick();
+                    const time = Date.now();
+                    dispatch({
+                      type: "SUBMIT",
+                      now: time,
+                      next: sprint
+                        ? newGame(4, undefined, "sprint", time)
+                        : undefined,
+                    });
+                    warn("");
+                    if (sprint && time < deadline(g)) return;
+                  }
+                  open("result");
+                }}
+              >
+                <Check />
+                {done ? t.view : t.submit}
+              </button>
+            </div>
+          </>
+        )}
         {offline && <p role="alert">{t.offline}</p>}
       </main>
       {modal && (

@@ -14,6 +14,15 @@ export function resolveLanguage(
 }
 const en = {
   title: "068 · Number Puzzle",
+  welcome: "Turn every tile into 0, 6 or 8",
+  introMove:
+    "Tap the sending tile, then the receiving tile to move one unit. The sum stays the same.",
+  introSubmit:
+    "Submit when every tile shows 0, 6 or 8. Reach the highest score in the fewest moves to earn three stars.",
+  introExample: "Move one unit from 7 to 5 to make two 6s.",
+  play: "Start new game",
+  resume: "Continue",
+  previous: "Last result",
   help: "Help",
   stats: "Statistics",
   settings: "Settings",
@@ -116,6 +125,15 @@ const en = {
 };
 const ko: typeof en = {
   title: "068 · 숫자 재분배 퍼즐",
+  welcome: "모든 숫자를 0, 6, 8로 만드세요",
+  introMove:
+    "보낼 숫자와 받을 숫자를 차례로 누르면 1이 옮겨져요. 숫자의 총합은 그대로예요.",
+  introSubmit:
+    "모두 0, 6, 8이 되면 제출하세요. 가장 적은 이동으로 최대 점수를 얻으면 별 3개를 받아요.",
+  introExample: "7에서 5로 1을 옮기면 둘 다 6이 돼요.",
+  play: "새 게임 시작",
+  resume: "이어하기",
+  previous: "지난 결과",
   help: "도움말",
   stats: "통계",
   settings: "설정",

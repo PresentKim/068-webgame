@@ -109,7 +109,7 @@ export function freshSave(): SaveData {
       vibrationEnabled: false,
     },
     statistics: {
-      gamesStarted: 1,
+      gamesStarted: 0,
       gamesCompleted: 0,
       perfectGames: 0,
       totalScore: 0,

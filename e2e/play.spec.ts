@@ -6,6 +6,7 @@ test("solve a random game via the board, retry and restore", async ({
   isMobile,
 }) => {
   await page.goto("/");
+  await page.getByText("새 게임 시작", { exact: true }).click();
   const tiles = page.locator(".tile");
   const read = async () =>
     (await tiles.locator("b").allTextContents()).map(Number);
@@ -30,6 +31,7 @@ test("solve a random game via the board, retry and restore", async ({
   const changed = await read();
   expect(changed).not.toEqual(start);
   await page.reload();
+  await page.locator(".resume").click();
   await expect(tiles).toHaveCount(6);
   expect(await read()).toEqual(changed);
   await page.getByText("되돌리기").click();
@@ -69,6 +71,7 @@ test("solve a random game via the board, retry and restore", async ({
   const scoreBox = await page.locator(".stars small").first().boundingBox();
   expect(scoreBox!.y).toBeGreaterThan(starsBox!.y + starsBox!.height);
   await page.reload();
+  await page.locator(".resume").click();
   await page.getByText("다시 도전").click();
   expect(await read()).toEqual(start);
   await page.getByRole("button", { name: "통계" }).click();
@@ -77,12 +80,14 @@ test("solve a random game via the board, retry and restore", async ({
 
 test("settings, all sizes and corrupted save", async ({ page, isMobile }) => {
   await page.goto("/");
+  await page.getByText("새 게임 시작", { exact: true }).click();
   await page.evaluate(() => localStorage.setItem("068:save:v1", "{"));
   await page.reload();
   await page.getByRole("button", { name: "설정" }).click();
   await page.getByLabel("화면 테마").selectOption("dark");
   await page.keyboard.press("Escape");
   await page.reload();
+  await page.getByText("새 게임 시작").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   if (isMobile) await page.setViewportSize({ width: 320, height: 680 });
   for (const n of [4, 8, 10, 12, 6]) {
@@ -100,6 +105,7 @@ test("single moves, no score target and one-star submission", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByText("새 게임 시작", { exact: true }).click();
   await expect(page.locator(".tile")).toHaveCount(6);
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("068:save:v1")!);
@@ -112,6 +118,7 @@ test("single moves, no score target and one-star submission", async ({
     localStorage.setItem("068:save:v1", JSON.stringify(data));
   });
   await page.reload();
+  await page.locator(".resume").click();
   const tiles = page.locator(".tile");
   await expect(page.getByText("MAX")).toHaveCount(0);
   await expect(page.locator(".stats")).not.toContainText("13");
@@ -132,6 +139,7 @@ test("single moves, no score target and one-star submission", async ({
 test("two stars appear immediately with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByText("새 게임 시작", { exact: true }).click();
   await expect(page.locator(".tile")).toHaveCount(6);
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("068:save:v1")!);
@@ -144,6 +152,7 @@ test("two stars appear immediately with reduced motion", async ({ page }) => {
     localStorage.setItem("068:save:v1", JSON.stringify(data));
   });
   await page.reload();
+  await page.locator(".resume").click();
   await page.locator(".tile").first().click();
   await expect(page.locator(".face").first()).toHaveCSS(
     "animation-name",
@@ -167,6 +176,7 @@ test("transfers bounce only the two changed faces and preserve selection", async
   page,
 }) => {
   await page.goto("/");
+  await page.getByText("새 게임 시작", { exact: true }).click();
   await expect(page.locator(".tile")).toHaveCount(6);
   const tiles = page.locator(".tile");
   const digits = (await tiles.locator("b").allTextContents()).map(Number);
@@ -241,4 +251,47 @@ test("transfers bounce only the two changed faces and preserve selection", async
           .length,
     ),
   ).toBe(0);
+});
+
+test("welcome waits for start, then offers a fresh board or an explicit resume", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/");
+  const start = page.getByRole("button", { name: "새 게임 시작" });
+  await expect(start).toBeVisible();
+  await expect(page.locator(".tile")).toHaveCount(0);
+  await expect(page.locator(".resume")).toHaveCount(0);
+  await page.clock.fastForward(30000);
+  const saved = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("068:save:v1")!));
+  expect((await saved()).statistics).toMatchObject({
+    gamesStarted: 0,
+    totalPlayTimeMs: 0,
+  });
+  await start.click();
+  await expect(page.locator(".tile")).toHaveCount(6);
+  const first = await saved();
+  const digits: number[] = first.currentGame.digits;
+  const i = digits.findIndex((d) => d > 0);
+  await page.locator(".tile").nth(i).click();
+  await page
+    .locator(".tile")
+    .nth(digits.findIndex((d, j) => j !== i && d < 9))
+    .click();
+  await page.reload();
+  await expect(start).toBeVisible();
+  await expect(page.locator(".resume")).toContainText("이어하기");
+  await expect(page.locator(".tile")).toHaveCount(0);
+  await start.click();
+  await expect(page.locator(".tile")).toHaveCount(6);
+  const second = await saved();
+  expect(second.currentGame.id).not.toBe(first.currentGame.id);
+  expect(second.currentGame).toMatchObject({
+    moveCount: 0,
+    selectedIndex: null,
+    mode: "classic",
+    history: [],
+  });
+  expect(second.statistics.gamesStarted).toBe(2);
 });
