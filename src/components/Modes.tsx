@@ -58,7 +58,9 @@ export function ModeInfo({ g, seconds }: { g: GameState; seconds: number }) {
         }
       >
         <Icon />
-        {g.mode === "daily" ? (
+        {g.dailyPractice ? (
+          t.practice
+        ) : g.mode === "daily" ? (
           <>
             {day} <b>{day === dayKey(Date.now()) ? t.todayPuzzle : t.past}</b>
           </>

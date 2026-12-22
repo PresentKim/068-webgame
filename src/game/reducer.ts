@@ -29,6 +29,7 @@ export interface GameState extends GameSnapshot {
   status: "playing" | "completed" | "expired";
   mode: Mode;
   solved: number;
+  dailyPractice?: boolean;
 }
 export interface Settings {
   language: "auto" | "ko" | "en";
@@ -232,7 +233,7 @@ export function reducer(save: SaveData, action: Action): SaveData {
           currentGame.runScore,
         );
         records.sprint = Math.max(records.sprint, currentGame.solved);
-      } else if (g.mode === "daily") {
+      } else if (g.mode === "daily" && !g.dailyPractice) {
         const day = dayKey(g.startedAt);
         const best = records.daily[day];
         if (

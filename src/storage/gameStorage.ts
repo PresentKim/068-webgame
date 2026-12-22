@@ -51,7 +51,11 @@ export function restore(raw: string | null): SaveData {
     const n = settings.defaultLength;
     if (
       (g.mode === "sprint" && n !== 4) ||
+      (g.dailyPractice !== undefined &&
+        (typeof g.dailyPractice !== "boolean" || g.mode !== "daily")) ||
+      (g.mode === "daily" && n !== 6) ||
       (g.mode === "daily" &&
+        !g.dailyPractice &&
         dailyPuzzle(dayKey(g.startedAt)).initialDigits.join() !==
           g.puzzle.initialDigits.join())
     )

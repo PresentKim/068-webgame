@@ -9,7 +9,10 @@ import {
   RotateCcw,
   Check,
   Layers,
+  Share2,
 } from "lucide-react";
+import { Share } from "../components/Share";
+import { decodePuzzle } from "../game/share";
 import { Board } from "../components/Board";
 import { Welcome } from "../components/Welcome";
 import { Modal } from "../components/Modal";
@@ -34,6 +37,8 @@ const logo = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href;
 
 type DialogName =
   | ""
+  | "share"
+  | "shared"
   | "help"
   | "stats"
   | "settings"
@@ -62,7 +67,9 @@ export default function App() {
   const t = messages[lang];
   const modes = t.modes;
   const best =
-    g.mode === "daily" ? save.records.daily[dayKey(g.startedAt)] : undefined;
+    g.mode === "daily" && !g.dailyPractice
+      ? save.records.daily[dayKey(g.startedAt)]
+      : undefined;
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = t.title;
@@ -71,7 +78,13 @@ export default function App() {
     done = g.status !== "playing";
   const { score } = evaluateDigits(g.digits);
   const [welcome, setWelcome] = useState(true);
-  const [modal, open] = useState<DialogName>("");
+  const [codes] = useState(() =>
+    new URLSearchParams(location.search).getAll("p"),
+  );
+  const [incoming] = useState(() =>
+    codes.length === 1 ? decodePuzzle(codes[0]) : null,
+  );
+  const [modal, open] = useState<DialogName>(codes.length ? "shared" : "");
   const [pending, setPending] = useState({ length: n, mode: g.mode });
   const sprint = g.mode === "sprint";
   const daily = g.mode === "daily";
@@ -129,14 +142,14 @@ export default function App() {
   function start(length: number, retry = false, mode: Mode = g.mode) {
     setNow(Date.now());
     tick();
-    dispatch({
-      type: "NEW_GAME",
-      game: newGame(
-        length,
-        retry && !daily && !sprint ? g.puzzle : undefined,
-        mode,
-      ),
-    });
+    const practice = retry && g.dailyPractice;
+    const game = newGame(
+      length,
+      retry && (!daily || practice) && !sprint ? g.puzzle : undefined,
+      mode,
+    );
+    if (practice) game.dailyPractice = true;
+    dispatch({ type: "NEW_GAME", game });
     warn("");
     open("");
   }
@@ -163,7 +176,24 @@ export default function App() {
       feedback(settings);
     }
   }
-  const close = () => open("");
+  function close() {
+    if (modal === "shared") {
+      const url = new URL(location.href);
+      url.searchParams.delete("p");
+      history.replaceState(history.state, "", url);
+    }
+    open("");
+  }
+  function startShared() {
+    if (!incoming) return;
+    const { mode, puzzle } = incoming;
+    const game = newGame(puzzle.initialDigits.length, puzzle, mode);
+    if (mode === "daily") game.dailyPractice = true;
+    setNow(game.startedAt);
+    dispatch({ type: "NEW_GAME", game });
+    setWelcome(false);
+    close();
+  }
   const settingsAction = (changes: Partial<Preferences>) =>
     dispatch({ type: "SETTINGS", settings: changes });
   return (
@@ -174,6 +204,15 @@ export default function App() {
             <img src={logo} alt="068" width="52" height="52" />
           </h1>
           <nav>
+            {!welcome && (
+              <button
+                aria-label={t.share}
+                title={t.share}
+                onClick={() => open("share")}
+              >
+                <Share2 />
+              </button>
+            )}
             {(
               [
                 ["help", CircleHelp],
@@ -302,6 +341,25 @@ export default function App() {
           }
           close={close}
         >
+          {modal === "shared" &&
+            (incoming ? (
+              <>
+                <h3>
+                  {modes[incoming.mode][0]} ·{" "}
+                  {t.cards(incoming.puzzle.initialDigits.length)}
+                </h3>
+                <p>{modes[incoming.mode][1]}</p>
+                {incoming.mode === "daily" && <p>{t.practice}</p>}
+                {incoming.mode === "sprint" && <p>{t.shareSprint}</p>}
+                {s.gamesStarted > 0 && !done && <p>{t.replaceSave}</p>}
+                <button className="primary" onClick={startShared}>
+                  {t.start}
+                </button>
+              </>
+            ) : (
+              <p role="alert">{t.badLink}</p>
+            ))}
+          {modal === "share" && <Share game={g} />}
           {modal === "size" && (
             <div className="modeList">
               {[...difficulties.keys()].map((count) => (
@@ -483,6 +541,12 @@ export default function App() {
                 </button>
               </div>
             </>
+          )}
+          {modal === "result" && (
+            <button onClick={() => open("share")}>
+              <Share2 />
+              {t.share}
+            </button>
           )}
         </Modal>
       )}

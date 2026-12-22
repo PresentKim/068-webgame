@@ -70,6 +70,12 @@ Select the mode name above the board to switch modes. Select the card count besi
 | Efficiency  | The minimum move count is visible. Earn three stars to record a win.                                                                                                                                                                                    |
 | Time Attack | Start with 90 seconds. Each submission adds the board score to your total and advances to the next puzzle. Each star beyond the first adds two seconds. Reloading or switching tabs does not stop the clock.                                            |
 
+## Sharing puzzles
+
+Use **Share puzzle** in the header or results to copy a link or open the system share sheet. Try the [12-card Challenge](https://presentkim.github.io/068-webgame/?p=PCAAx2o). Confirming starts the original board with zero moves and replaces the saved game. Shared Daily puzzles are practice rounds and do not change daily records. Time Attack starts a fresh 90-second run on the shared board and generates subsequent rounds randomly.
+
+The case-sensitive `p` parameter uses Base62 (`0-9A-Za-z`). A code of 3–7 characters represents 4–12 cards, including leading zeros. Every solvable board has an even digit sum, so the decoder can recover the last digit's parity. The packed integer is `floor(board / 2) * 7 + modeId`. IDs 0–4 represent Classic, Challenge, Daily, Efficiency and Time Attack. IDs 5 and 6 are reserved.
+
 ## Scoring and storage
 
 Replacing four 6s with three 8s and a 0 preserves the sum and adds five points. An optimal board therefore needs at most three 6s. For a feasible sum S, the solver finds their count in constant time using `(4 - (S / 2) % 4) % 4`. With six tiles and a sum of 38, four 8s, one 6, and one 0 score 13 points.
