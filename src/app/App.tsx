@@ -29,6 +29,9 @@ import { deadline } from "../game/rating";
 import { Rating } from "../components/Rating";
 import { ModePicker, ModeInfo } from "../components/Modes";
 import { resolveLanguage, messages, TranslationContext } from "../i18n";
+
+const logo = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href;
+
 type DialogName =
   | ""
   | "help"
@@ -167,10 +170,8 @@ export default function App() {
     <TranslationContext.Provider value={t}>
       <header>
         <div className="row shell">
-          <h1 aria-label="068">
-            <i>0</i>
-            <i>6</i>
-            <i>8</i>
+          <h1>
+            <img src={logo} alt="068" width="52" height="52" />
           </h1>
           <nav>
             {(

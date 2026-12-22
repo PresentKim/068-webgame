@@ -113,21 +113,10 @@ header {
 header .shell {
   height: 92px;
 }
-h1 {
-  font-size: 48px;
-  font-weight: 800;
-  letter-spacing: -0.085em;
-  line-height: 1;
-}
-i {
-  font-style: normal;
-  color: var(--gray);
-}
-i + i {
-  color: var(--gold);
-}
-i:last-child {
-  color: var(--green);
+header h1 img {
+  display: block;
+  width: clamp(42px, 7vw, 52px);
+  height: auto;
 }
 nav button,
 dialog .row:first-child button {
@@ -430,9 +419,6 @@ input {
 @media (max-width: 700px) {
   header .shell {
     height: 74px;
-  }
-  h1 {
-    font-size: 40px;
   }
   nav {
     gap: 1px;

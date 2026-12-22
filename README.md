@@ -17,7 +17,7 @@
 
 <p align="center">
   <img src="docs/screenshots/challenge.png" width="32%" alt="Challenge mode in the dark theme with eligible neighbors outlined" />
-  <img src="docs/screenshots/result.png" width="32%" alt="Three stars for scoring 2 points in 3 moves" />
+  <img src="docs/screenshots/result.png" width="32%" alt="Three stars for scoring 11 points in 2 moves" />
 </p>
 
 ![Classic mode on desktop](docs/screenshots/desktop.png)

@@ -1,6 +1,7 @@
-// Inline only the production bundle and its fonts for a single-file preview.
+// Inline the production bundle, fonts and shared favicon for a single-file preview.
 import { readFileSync, writeFileSync } from "node:fs";
 const html = readFileSync("dist/index.html", "utf8");
+const icon = readFileSync("dist/favicon.svg").toString("base64");
 const read = (file) => readFileSync("dist/assets/" + file);
 const css = read(html.match(/assets\/([^"]+\.css)/)[1])
   .toString()
@@ -15,7 +16,11 @@ const js = read(html.match(/assets\/([^"]+\.js)/)[1])
 writeFileSync(
   "dist/068.html",
   html
-    .replace(/<link[^>]+>/g, "")
+    .replace(/<link[^>]+>/g, (tag) =>
+      tag.includes('rel="icon"')
+        ? `<link rel="icon" href="data:image/svg+xml;base64,${icon}">`
+        : "",
+    )
     .replace(
       /<script.*?<\/script>/,
       () =>

@@ -60,3 +60,23 @@ test("English fits a narrow screen across all modes", async ({ page }) => {
     expect(await page.locator("main").innerText()).not.toMatch(/[가-힣]/);
   }
 });
+
+test("the heading uses the tab icon on the welcome and game screens", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const logo = page.getByRole("heading", { name: "068" }).getByRole("img");
+  const icon = await page
+    .locator('link[rel="icon"]')
+    .evaluate((link: HTMLLinkElement) => link.href);
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(logo).toHaveAttribute("src", icon);
+    await logo.evaluate((img: HTMLImageElement) => img.decode());
+    const bounds = await logo.boundingBox();
+    expect(bounds?.width).toBeGreaterThan(0);
+    expect(bounds?.width).toBe(bounds?.height);
+    if (theme === "light")
+      await page.getByText("Start new game", { exact: true }).click();
+  }
+});
