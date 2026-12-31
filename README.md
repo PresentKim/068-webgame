@@ -48,7 +48,7 @@ The game supports English and Korean. On first launch, Korean browser locales us
 
 ## How to play
 
-First-time players see the rules and an example move. When you return, Home offers today's puzzle, your last game, a fresh six-card Classic puzzle, your library and code entry. Tap the logo to return home. Confirm before replacing a game in progress from Home. The Time Attack clock continues on Home.
+First-time players see the rules and an example move. On subsequent visits, the mode picker shows **Continue current game** at the top, or **Last result** after a game ends. Choosing a mode asks for confirmation before discarding an active run. Cancel to keep the board, moves and undo history. Tap the logo to return home. The Time Attack clock continues on Home.
 
 1. Select a tile to send units from, then select a receiving tile. For example, moving one unit from 7 to 5 makes two 6s. Use Tab to navigate and Enter or Space to select.
 2. Each successful tap on a receiving tile moves exactly one unit and counts as one move. Digits stay between 0 and 9 and their sum stays constant.
@@ -95,6 +95,8 @@ Bookmark a board in the header. **My puzzles** lists favorites and the last 20 d
 On a supported browser, visit the production site online once to cache the game. Use **Settings → Install 068** or the browser's Add to Home Screen command. Offline play and shared codes work after the service worker finishes installing. Installation depends on browser and OS support. Settings also offer a colorblind palette, card sounds, rising star tones and vibration.
 
 ## Sharing puzzles
+
+The site serves a shared 1200 × 630 image and static Open Graph and Twitter Card metadata for all puzzle links. After opening a link, expand **Preview starting cards** to inspect the initial board without starting the game or replacing a save.
 
 Use **Share puzzle** in the header or results to copy a link or open the system share sheet. Confirming starts the original board with zero moves and replaces the saved game. Shared Daily puzzles are practice rounds and do not change daily records. Shared Time Attack starts a fresh run with the shared board, then follows the normal sequence.
 

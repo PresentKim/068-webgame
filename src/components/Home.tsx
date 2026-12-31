@@ -1,71 +1,34 @@
-import {
-  CalendarDays,
-  ChevronRight,
-  Flame,
-  Hash,
-  Library,
-  Play,
-  Shuffle,
-  Bookmark,
-  Check,
-} from "lucide-react";
+import { Flame, Hash, Library, Bookmark } from "lucide-react";
 import { useState } from "react";
 import { useText } from "../i18n";
-import { dayKey } from "../game/modes";
 import { decodePuzzle } from "../game/share";
 import type { SaveData } from "../game/reducer";
+import type { Mode } from "../game/modes";
+import { ModePicker, ResumeButton } from "./Modes";
 
-type Panel = "library" | "code";
 export function Home({
   save,
   show,
   resume,
-  start,
-  daily,
+  choose,
 }: {
   save: SaveData;
-  show: (name: Panel) => void;
+  show: (name: "code" | "library") => void;
   resume: () => void;
-  start: () => void;
-  daily: () => void;
+  choose: (mode: Mode) => void;
 }) {
   const t = useText();
   const g = save.currentGame;
-  const day = dayKey(Date.now()),
-    record = save.records.daily[day];
   return (
     <section className="home">
       <div className="row">
-        <h2>{t.home}</h2>
+        <h2>{t.picker}</h2>
         <span className="streak">
           <Flame size={18} />
           {t.streak} · {save.statistics.starStreak}
         </span>
       </div>
-      <button className="dailyPanel" onClick={daily}>
-        <CalendarDays />
-        <div>
-          <small>{day}</small>
-          {t.todayPuzzle}
-          {record && <small>{t.best(record.score, record.moves)}</small>}
-        </div>
-        {record ? <Check /> : <ChevronRight />}
-      </button>
-      <button className="resume" onClick={resume}>
-        <Play />
-        <div>
-          {g.status === "playing" ? t.resume : t.previous}
-          <small>
-            {t.modes[g.mode][0]} · {t.cards(g.digits.length)} · {t.moves}{" "}
-            {g.moveCount}
-          </small>
-        </div>
-        <ChevronRight />
-      </button>
-      <button className="primary" onClick={start}>
-        <Shuffle size={19} />
-        {t.play}
-      </button>
+      <ResumeButton game={g} resume={resume} />
       <div className="homeTools">
         <button onClick={() => show("library")}>
           <Library />
@@ -76,6 +39,7 @@ export function Home({
           {t.code}
         </button>
       </div>
+      <ModePicker choose={choose} daily={save.records.daily} />
     </section>
   );
 }

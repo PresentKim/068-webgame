@@ -3,8 +3,8 @@ import { calculateOptimalSolution } from "../src/game/solver";
 async function choose(page: Page, name: string) {
   await page.locator(".chooseMode").click();
   await page.locator(".modeList").getByText(name, { exact: true }).click();
+  await page.getByRole("button", { name: "시작하기", exact: true }).click();
   if (name === "타임 어택") {
-    await page.locator("dialog .primary").click();
     await expect(page.locator("dialog")).not.toBeVisible({ timeout: 7500 });
   }
 }

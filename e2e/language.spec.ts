@@ -12,6 +12,7 @@ test("language follows the browser and persists without changing gameplay", asyn
   await expect(page).toHaveTitle("068 · Number Puzzle");
   await button("Game mode · Classic").click();
   await page.getByText("Daily", { exact: true }).click();
+  await button("Start").click();
   const tiles = page.locator(".tile");
   const digits = (await tiles.locator("b").allTextContents()).map(Number);
   const from = digits.findIndex((d) => d > 0);
@@ -54,7 +55,7 @@ test("English fits a narrow screen across all modes", async ({ page }) => {
   ]) {
     await page.locator(".chooseMode").click();
     await page.getByText(name, { exact: true }).last().click();
-    if (name === "Time Attack") await page.locator("dialog .primary").click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
     await expect(page.locator(".chooseMode")).toHaveText(name, {
       timeout: 7500,
     });

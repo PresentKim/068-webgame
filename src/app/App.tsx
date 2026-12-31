@@ -34,12 +34,12 @@ import { load, persist } from "../storage/gameStorage";
 import { type Mode, dayKey, canSubmit, columns } from "../game/modes";
 import { starsFor, minimumMoves, deadline } from "../game/rating";
 import { Rating } from "../components/Rating";
-import { ModePicker, ModeInfo } from "../components/Modes";
+import { ModePicker, ModeInfo, ResumeButton } from "../components/Modes";
 import { resolveLanguage, messages, TranslationContext } from "../i18n";
 
 import { feedback } from "./feedback";
 import { Home, LibraryPanel, CodeForm } from "../components/Home";
-import { Hint, Replay } from "../components/Review";
+import { Diagram, Hint, Replay } from "../components/Review";
 import { Install } from "../components/Install";
 import { linked } from "../game/links";
 const logo = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href;
@@ -77,6 +77,7 @@ export default function App() {
   }, [lang, t]);
   const n = g.digits.length,
     done = g.status !== "playing";
+  const inProgress = s.gamesStarted > 0 && !done;
   const { score, isValid } = evaluateDigits(g.digits);
   const [welcome, setWelcome] = useState(true);
   const [codes] = useState(() =>
@@ -150,6 +151,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [reset]);
   function launch(game: GameState) {
+    window.scrollTo(0, 0);
     tick();
     setReset(null);
     setNow(game.startedAt);
@@ -193,7 +195,8 @@ export default function App() {
   function request(length: number, mode: Mode = g.mode) {
     if (
       mode === "sprint" ||
-      (!done && (g.moveCount || sprint || reset || (welcome && s.gamesStarted)))
+      (inProgress &&
+        (welcome || modal === "picker" || g.moveCount || sprint || reset))
     ) {
       setPending({
         length: mode === "daily" ? 6 : mode === "sprint" ? 4 : length,
@@ -203,8 +206,9 @@ export default function App() {
     } else start(length, false, mode);
   }
   function resume() {
+    window.scrollTo(0, 0);
     setWelcome(false);
-    if (done) open("result");
+    open(done ? "result" : "");
   }
   function chooseCode(code: string) {
     setIncoming(decodePuzzle(code));
@@ -321,15 +325,8 @@ export default function App() {
             <Home
               save={save}
               show={open}
-              start={() => request(6, "classic")}
               resume={resume}
-              daily={() =>
-                daily &&
-                !g.dailyPractice &&
-                dayKey(g.startedAt) === dayKey(Date.now())
-                  ? resume()
-                  : request(6, "daily")
-              }
+              choose={(mode) => request(6, mode)}
             />
           ) : (
             <>
@@ -468,6 +465,7 @@ export default function App() {
       </main>
       {modal && (
         <Modal
+          key={modal}
           title={
             modal === "result" && !sprint
               ? score === g.puzzle.solution.maxScore
@@ -498,7 +496,11 @@ export default function App() {
                 <p>{modes[incoming.mode][1]}</p>
                 {incoming.mode === "daily" && <p>{t.practice}</p>}
                 {incoming.mode === "sprint" && <p>{t.shareSprint}</p>}
-                {s.gamesStarted > 0 && !done && <p>{t.replaceSave}</p>}
+                <details className="boardPreview">
+                  <summary>{t.preview}</summary>
+                  <Diagram digits={incoming.puzzle.initialDigits} />
+                </details>
+                {inProgress && <p className="discard">{t.replaceSave}</p>}
                 <button className="primary" onClick={startShared}>
                   {t.start}
                 </button>
@@ -533,7 +535,10 @@ export default function App() {
             </div>
           )}
           {modal === "picker" && (
-            <ModePicker mode={g.mode} choose={(mode) => request(n, mode)} />
+            <>
+              {inProgress && <ResumeButton game={g} resume={resume} />}
+              <ModePicker mode={g.mode} choose={(mode) => request(n, mode)} />
+            </>
           )}
           {modal === "help" && (
             <>
@@ -666,15 +671,17 @@ export default function App() {
           {modal === "newGame" && (
             <>
               {pending.mode === "sprint" && <p>{modes.sprint[1]}</p>}
-              {!done && (welcome || g.moveCount > 0 || reset || sprint) && (
-                <p>{t.confirm(modes[pending.mode][0], pending.length)}</p>
-              )}
-              <button
-                className="primary"
-                onClick={() => start(pending.length, false, pending.mode)}
-              >
-                {t.start}
-              </button>
+              {inProgress && <p className="discard">{t.discard}</p>}
+              <p>{t.confirm(modes[pending.mode][0], pending.length)}</p>
+              <div className="row">
+                <button onClick={close}>{t.cancel}</button>
+                <button
+                  className="primary"
+                  onClick={() => start(pending.length, false, pending.mode)}
+                >
+                  {t.start}
+                </button>
+              </div>
             </>
           )}
           {modal === "result" && sprint && (

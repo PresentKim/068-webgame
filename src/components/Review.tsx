@@ -6,13 +6,11 @@ import type { GameState } from "../game/reducer";
 import { evaluateDigits } from "../game/evaluator";
 import { nextHint } from "../game/rating";
 
-function Diagram({
-  game: g,
+export function Diagram({
   digits,
   from,
   to,
 }: {
-  game: GameState;
   digits: number[];
   from?: number;
   to?: number;
@@ -21,7 +19,7 @@ function Diagram({
     <div
       className="diagram"
       style={{
-        gridTemplateColumns: "repeat(" + columns(g.digits.length) + ",1fr)",
+        gridTemplateColumns: "repeat(" + columns(digits.length) + ",1fr)",
       }}
     >
       {digits.map((x, i) => (
@@ -53,12 +51,7 @@ export function Hint({ game: g }: { game: GameState }) {
   const [a, b] = step;
   return (
     <>
-      <Diagram
-        game={g}
-        digits={g.digits}
-        from={a}
-        to={reveal ? b : undefined}
-      />
+      <Diagram digits={g.digits} from={a} to={reveal ? b : undefined} />
       <p>{reveal ? t.destination : t.source}</p>
       {reveal ? (
         <span className="routeText">
@@ -96,7 +89,7 @@ export function Replay({ game: g }: { game: GameState }) {
     b = digits.findIndex((v, k) => v > prev[k]);
   return (
     <>
-      <Diagram game={g} digits={digits} from={a} to={b} />
+      <Diagram digits={digits} from={a} to={b} />
       <div className="row">
         {t.moves} {i} / {g.moveCount}
         {i > 0 && (

@@ -1,5 +1,8 @@
 import {
   Layers,
+  Play,
+  ChevronRight,
+  Trophy,
   LockKeyhole,
   Compass,
   CalendarDays,
@@ -9,7 +12,7 @@ import {
   Target,
   Check,
 } from "lucide-react";
-import { type Mode, budget, dayKey } from "../game/modes";
+import { type Mode, type Records, budget, dayKey } from "../game/modes";
 import type { GameState } from "../game/reducer";
 import { useText } from "../i18n";
 import { StarStrip } from "./Rating";
@@ -24,14 +27,47 @@ const icons = {
   broken: Unlink,
   efficiency: Target,
 };
+export function ResumeButton({
+  game: g,
+  resume,
+}: {
+  game: GameState;
+  resume: () => void;
+}) {
+  const t = useText();
+  const active = g.status === "playing";
+  return (
+    <div className="resumeArea">
+      <button
+        className={"resume" + (active ? " primary" : "")}
+        onClick={resume}
+      >
+        {active ? <Play fill="currentColor" /> : <Trophy />}
+        <div>
+          {active ? t.resume : t.previous}
+          <small>
+            {t.modes[g.mode][0]} · {t.cards(g.digits.length)} · {t.moves}{" "}
+            {g.moveCount}
+          </small>
+        </div>
+        <ChevronRight />
+      </button>
+      {active && <p>{t.modeWarning}</p>}
+    </div>
+  );
+}
 export function ModePicker({
   mode,
+  daily,
   choose,
 }: {
-  mode: Mode;
+  mode?: Mode;
+  daily?: Records["daily"];
   choose: (mode: Mode) => void;
 }) {
   const t = useText();
+  const today = dayKey(Date.now());
+  const best = daily?.[today];
   return (
     <div className="modeList">
       {(
@@ -48,14 +84,20 @@ export function ModePicker({
             return (
               <button
                 key={m}
-                aria-pressed={m === mode}
+                aria-pressed={mode ? m === mode : undefined}
                 onClick={() => choose(m)}
               >
                 <Icon />
                 <div>
                   <b>{t.modes[m][0]}</b>
 
-                  <p>{t.modes[m][1]}</p>
+                  <p>
+                    {m === "daily" && daily
+                      ? today +
+                        " · " +
+                        (best ? t.best(best.score, best.moves) : t.todayPuzzle)
+                      : t.modes[m][1]}
+                  </p>
                 </div>
                 {mode === m && <Check />}
               </button>

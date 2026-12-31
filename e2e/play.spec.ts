@@ -260,7 +260,7 @@ test("transfers bounce only the two changed faces and preserve selection", async
   ).toBe(0);
 });
 
-test("welcome waits for start, then offers a fresh board or an explicit resume", async ({
+test("returning players can resume or confirm a mode before discarding progress", async ({
   page,
 }) => {
   await page.clock.install();
@@ -287,10 +287,21 @@ test("welcome waits for start, then offers a fresh board or an explicit resume",
     .nth(digits.findIndex((d, j) => j !== i && d < 9))
     .click();
   await page.reload();
-  await expect(start).toBeVisible();
-  await expect(page.locator(".resume")).toContainText("이어하기");
-  await expect(page.locator(".tile")).toHaveCount(0);
-  await start.click();
+  await expect(start).toHaveCount(0);
+  await expect(page.locator(".home button").first()).toContainText(
+    "진행 중인 게임 이어 하기",
+  );
+  const progress = await saved();
+  await page
+    .locator(".modeGroup")
+    .getByText("거리의 제약", { exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "진행 중인 게임이 삭제됩니다",
+  );
+  await page.getByText("취소", { exact: true }).click();
+  expect(await saved()).toEqual(progress);
+  await page.locator(".modeGroup").getByText("클래식", { exact: true }).click();
   await page.locator("dialog .primary").click();
   await expect(page.locator(".tile")).toHaveCount(6);
   const second = await saved();

@@ -9,7 +9,7 @@ nav button[aria-pressed="true"],
   color: var(--accent);
 }
 .home {
-  margin: clamp(24px, 6vh, 62px) auto;
+  margin: clamp(20px, 4vh, 36px) auto 40px;
   max-width: 500px;
   display: grid;
   gap: 16px;
@@ -34,45 +34,95 @@ p.streak {
   text-align: center;
   margin: 0;
 }
-.home > button {
-  background: var(--paper);
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  gap: 16px;
+.resumeArea .resume,
+dialog .resumeArea .resume:not([aria-label]) {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
   text-align: left;
-  justify-content: start;
-  font-size: 19px;
+  border-radius: 16px;
+  padding: 14px 18px;
+  gap: 14px;
+  font-size: 17px;
+  line-height: 1.5;
 }
-.home .dailyPanel {
-  background: color-mix(in srgb, var(--green) 9%, var(--paper));
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--green) 32%, var(--paper));
+.resume:not(.primary) {
+  background: var(--paper);
+  border: 1px solid var(--line);
 }
-.home > button > svg:first-child {
-  width: 26px;
-  height: 26px;
-  color: var(--accent);
+.resume svg {
+  flex: none;
 }
-.home > button:not(.primary) > svg:last-child {
+.resume svg:last-child {
   margin-left: auto;
 }
-.home small,
+.resumeArea small,
 .libraryRow small {
   display: block;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.8;
   letter-spacing: 0;
 }
-.home .primary {
-  justify-content: center;
-  background: var(--green);
-  padding: 16px;
-  font-size: 17px;
+.resume.primary small {
+  color: inherit;
+  font-weight: 500;
 }
-.home .primary svg:first-child {
-  color: white;
-  width: 20px;
+.resume.primary {
+  background: #197d55;
+}
+.resumeArea p {
+  font-size: 13px;
+  text-align: center;
+  color: var(--sub);
+  margin: 9px 0 0;
+  word-break: keep-all;
+}
+dialog .resumeArea {
+  margin-bottom: 16px;
+}
+.discard {
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-weight: 700;
+}
+.home .modeGroup button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 13px 16px;
+  gap: 13px;
+  line-height: 1.45;
+}
+.home .modeGroup p {
+  font-size: 13px;
+  word-break: keep-all;
+}
+.home .modeGroup h3 {
+  font-size: 14px;
+  margin: 12px 0 2px;
+}
+.home .modeGroup {
+  gap: 9px;
+}
+.home .homeTools {
+  margin: -8px 0;
+  gap: 26px;
+}
+@media (min-width: 650px) {
+  .home {
+    max-width: 650px;
+  }
+  .home .modeGroup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home .modeGroup h3,
+  .home .modeGroup button:only-child,
+  .home .modeGroup:last-child button:last-child {
+    grid-column: 1/-1;
+  }
 }
 .homeTools,
 .extras,
@@ -124,6 +174,28 @@ dialog .tabs button[aria-pressed="true"] {
   text-align: center;
   font-size: 64px;
   margin: 24px;
+}
+.boardPreview {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 0 14px;
+  margin: 14px 0;
+}
+.boardPreview summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 48px;
+  color: var(--accent);
+}
+.boardPreview .diagram {
+  margin: 0;
+  padding-bottom: 14px;
+}
+.boardPreview .diagram b {
+  height: 44px;
+  background: var(--fill, var(--paper));
+  font-size: 22px;
 }
 .diagram {
   display: grid;
@@ -294,12 +366,15 @@ dialog .tabs button[aria-pressed="true"] {
   .toolbar > button svg {
     display: none;
   }
-  .home > button {
-    font-size: 16px;
-    padding: 14px;
-    gap: 9px;
+  .resumeArea .resume,
+  dialog .resumeArea .resume:not([aria-label]) {
+    font-size: 15px;
+    gap: 10px;
+    padding: 12px;
   }
-  .home small,
+  .resumeArea small {
+    font-size: 12px;
+  }
   .extras,
   .streak {
     font-size: 12px;
