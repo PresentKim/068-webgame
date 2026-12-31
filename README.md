@@ -96,11 +96,19 @@ On a supported browser, visit the production site online once to cache the game.
 
 ## Sharing puzzles
 
-The site serves a shared 1200 × 630 image and static Open Graph and Twitter Card metadata for all puzzle links. After opening a link, expand **Preview starting cards** to inspect the initial board without starting the game or replacing a save.
+The live game shares a [puzzle link](https://068-share.debe3721.workers.dev/en/PCAAx2o) with a [1200 × 630 preview](https://068-share.debe3721.workers.dev/en/PCAAx2o.png) in the sender's language. Anyone with the link can see the starting cards, mode, card count and sum. The preview leaves the best score hidden. A Cloudflare Worker decodes the puzzle and serves Open Graph and Twitter Card tags to link readers. Browsers continue to the original GitHub Pages game, keeping local saves on the same origin. Existing `?p=` links still work with the generic site image. After opening a link, expand **Preview starting cards** to inspect the initial board without starting the game or replacing a save.
 
 Use **Share puzzle** in the header or results to copy a link or open the system share sheet. Confirming starts the original board with zero moves and replaces the saved game. Shared Daily puzzles are practice rounds and do not change daily records. Shared Time Attack starts a fresh run with the shared board, then follows the normal sequence.
 
 The case-sensitive `p` parameter uses Base62 (`0-9A-Za-z`). A code of 3–7 characters represents 4–12 cards, including leading zeros. Every solvable board has an even digit sum, so the decoder can recover the last digit's parity. The original format packs `floor(board / 2) * 7 + modeId`. IDs 0–6 represent Classic, Distance, Daily, Efficiency, Time Attack, Broken Links and Repetition. Direction uses the unused range starting at `7 * 10^n / 2` for up to ten cards and the unused Time Attack slot at twelve cards.
+
+### Running the preview Worker
+
+Run `npx wrangler@4 dev --local` and open `/ko/PCAAx2o.png` or `/en/6t7.png` on the printed address. The matching path without the extension serves the HTML landing page. Local games and forks generate direct links by default. The production origins are set in `src/shareUrl.ts` and `worker/index.ts`.
+
+The Worker uses the game decoder, bundled artwork and built-in compression. It needs no database, image API or account credentials in the client. Run `node scripts/share-art.mjs` after changing the mode names, artwork or font. The generator needs Node.js 24, Playwright Chromium and a Korean font such as Malgun Gothic. Check both languages and commit the generated `worker/art.json`.
+
+Run `npm test` and `npm run build` before release. Deploy Worker changes separately with `npx wrangler@4 deploy` from an authenticated Cloudflare account. Publish any new puzzle formats to the Worker before releasing the corresponding client through the Pages workflow.
 
 ## Scoring and storage
 

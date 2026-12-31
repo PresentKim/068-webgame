@@ -2,15 +2,13 @@ import { useState } from "react";
 import { Copy, Share2, Check } from "lucide-react";
 import { encodePuzzle } from "../game/share";
 import type { GameState } from "../game/reducer";
-import { useText } from "../i18n";
+import { messages, useText } from "../i18n";
+import { shareUrl } from "../shareUrl";
 
 export function Share({ game }: { game: GameState }) {
   const t = useText();
   const code = encodePuzzle(game.mode, game.puzzle.initialDigits);
-  const url = new URL(location.href);
-  url.search = "";
-  url.hash = "";
-  url.searchParams.set("p", code);
+  const url = shareUrl(location.href, code, t === messages.ko ? "ko" : "en");
   const [status, setStatus] = useState<"copied" | "manual" | null>(null);
   async function copy() {
     try {
