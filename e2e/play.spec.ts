@@ -51,7 +51,8 @@ test("solve a random game via the board, retry and restore", async ({
     if (from < 0) break;
     await press(from);
     await press(digits.findIndex((x, i) => x < goal[i]));
-    if (digits[from] > 1) await press(from);
+    if ((await tiles.nth(from).getAttribute("aria-pressed")) === "true")
+      await press(from);
   }
   expect(await read()).toEqual(goal);
   await expect(submit).toBeEnabled();
@@ -138,7 +139,7 @@ test("single moves, no score target and one-star submission", async ({
   await tiles.nth(1).click();
   await tiles.nth(2).click();
   await page.getByText("제출", { exact: true }).click();
-  await expect(page.locator(".stars small")).toHaveText(["8/13", "1/5"]);
+  await expect(page.locator(".stars small")).toHaveText(["8/13", "—"]);
   await expect(page.locator(".stars .earned")).toHaveCount(1);
 });
 
@@ -290,6 +291,7 @@ test("welcome waits for start, then offers a fresh board or an explicit resume",
   await expect(page.locator(".resume")).toContainText("이어하기");
   await expect(page.locator(".tile")).toHaveCount(0);
   await start.click();
+  await page.locator("dialog .primary").click();
   await expect(page.locator(".tile")).toHaveCount(6);
   const second = await saved();
   expect(second.currentGame.id).not.toBe(first.currentGame.id);

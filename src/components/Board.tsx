@@ -1,6 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 import {
   Trophy,
+  LockKeyhole,
+  ArrowRight,
+  ArrowLeft,
+  ArrowUp,
+  ArrowDown,
   Sigma,
   ArrowLeftRight,
   Hand,
@@ -10,7 +15,9 @@ import type { GameState } from "../game/reducer";
 import { evaluateDigits, points } from "../game/evaluator";
 
 import { transferValue } from "../game/transfer";
-import { adjacent, columns, goalHint } from "../game/modes";
+import { lockedCards } from "../game/repetition";
+import { linked } from "../game/links";
+import { columns, goalHint } from "../game/modes";
 import { useText } from "../i18n";
 export function Board({
   game: g,
@@ -25,6 +32,20 @@ export function Board({
     hint = goalHint(g);
   const { digits, selectedIndex: from } = g;
   const { total, score, invalidCount, isValid } = evaluateDigits(digits);
+  const connected = linked(g);
+  const locked = lockedCards(g);
+  const directed = g.mode === "direction";
+  const restricted = directed || g.mode === "challenge" || g.mode === "broken";
+  const stuck =
+    g.mode === "repeat" &&
+    !isValid &&
+    !digits.some(
+      (d, a) =>
+        d > 0 &&
+        !locked(a) &&
+        digits.some((x, b) => a !== b && x < 9 && !locked(b)),
+    );
+  const w = columns(digits.length);
   const board = useRef<HTMLElement>(null);
   const previous = useRef(digits);
 
@@ -80,11 +101,6 @@ export function Board({
             {t.score}
           </span>
           <strong>{score}</strong>
-          <progress
-            aria-label={t.progress}
-            value={digits.length - invalidCount}
-            max={digits.length}
-          />
         </div>
         <div>
           <span>
@@ -106,27 +122,33 @@ export function Board({
         style={{
           gridTemplateColumns: `repeat(${columns(digits.length)}, 1fr)`,
         }}
-        className={"tiles n" + digits.length}
+        className={
+          "tiles n" +
+          digits.length +
+          (isValid && g.status === "playing" ? " finished" : "")
+        }
         aria-label={t.board}
       >
         {digits.map((d, i) => {
           const selected = i === from;
           const value = points.get(d);
-          const label = selected
-            ? t.selected
-            : value === undefined
-              ? "—"
-              : t.points(value);
+          const label = locked(i)
+            ? t.locked
+            : selected
+              ? t.selected
+              : value === undefined
+                ? "—"
+                : t.points(value);
           return (
             <button
               key={i}
-              disabled={g.status !== "playing"}
+              disabled={g.status !== "playing" || locked(i)}
               className={
-                "tile d" +
+                (locked(i) ? "tile locked d" : "tile d") +
                 d +
-                (g.mode === "challenge" &&
+                (restricted &&
                 from !== null &&
-                adjacent(digits.length, from, i) &&
+                connected(from, i) &&
                 transferValue(digits, from, i)
                   ? " neighbor"
                   : "")
@@ -137,21 +159,91 @@ export function Board({
               aria-pressed={selected}
               onClick={() => onTile(i)}
             >
-              <span className="face">
+              {restricted &&
+                [1, w].map((delta) => {
+                  const j = i + delta;
+                  if (
+                    j >= digits.length ||
+                    (!connected(i, j) && !connected(j, i))
+                  )
+                    return null;
+                  if (directed) {
+                    const forward = connected(i, j);
+                    const Arrow =
+                      delta === 1
+                        ? forward
+                          ? ArrowRight
+                          : ArrowLeft
+                        : forward
+                          ? ArrowDown
+                          : ArrowUp;
+                    return (
+                      <Arrow
+                        key={delta}
+                        aria-hidden
+                        className={
+                          "edgeArrow " +
+                          (delta === 1 ? "across" : "down") +
+                          (from === (forward ? i : j) ? " active" : "")
+                        }
+                      />
+                    );
+                  }
+                  return (
+                    <i
+                      key={delta}
+                      aria-hidden
+                      className={
+                        "wire " +
+                        (delta === 1 ? "across" : "down") +
+                        ((from === i && digits[j] < 9) ||
+                        (from === j && digits[i] < 9)
+                          ? " live"
+                          : "")
+                      }
+                    />
+                  );
+                })}
+              <span
+                className="face"
+                style={{
+                  animationDelay:
+                    isValid && !selected ? i * 30 + "ms" : undefined,
+                }}
+              >
                 <span aria-hidden="true" className="digit-window">
                   <b>{d}</b>
                 </span>
-                <span className="caption">{label}</span>
+                <span className="caption">
+                  {locked(i) && <LockKeyhole />}
+                  {label}
+                </span>
               </span>
             </button>
           );
         })}
       </section>
+      <div
+        className="segments"
+        role="progressbar"
+        aria-label={t.progress}
+        aria-valuenow={digits.length - invalidCount}
+        aria-valuemin={0}
+        aria-valuemax={digits.length}
+      >
+        {digits.map((_, i) => (
+          <i
+            key={i}
+            className={i < digits.length - invalidCount ? "filled" : ""}
+          />
+        ))}
+      </div>
       <div className="guide">
         <span role="status" className={error ? "error" : ""}>
           {isValid && from === null ? <CheckCircle2 /> : <Hand />}
           {error ||
-            (hint && t[hint]) ||
+            (stuck && t.stuck) ||
+            (hint && (hint === "ended" || !isValid) && t[hint]) ||
             (isValid && from === null
               ? t.ready
               : from === null

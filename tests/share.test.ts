@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import { encodePuzzle, decodePuzzle } from "../src/game/share";
+import { repeatPuzzle } from "../src/game/repetition";
 import { modes } from "../src/game/modes";
 import { difficulties, generatePuzzle } from "../src/game/generator";
 import { calculateOptimalSolution } from "../src/game/solver";
@@ -18,11 +19,12 @@ it("round trips every allowed mode and size", () => {
     for (const length of difficulties.keys()) {
       if (
         (mode === "daily" && length !== 6) ||
-        (mode === "sprint" && length !== 4)
+        (mode === "sprint" && length > 8)
       )
         continue;
       for (let i = 0; i < 50; i++) {
-        const puzzle = generatePuzzle({ length });
+        const puzzle =
+          mode === "repeat" ? repeatPuzzle(length) : generatePuzzle({ length });
         const code = encodePuzzle(mode, puzzle.initialDigits);
         expect(code).toHaveLength(length / 2 + 1);
         expect(decodePuzzle(code)).toEqual({ mode, puzzle });
@@ -56,5 +58,7 @@ it("rejects malformed, reserved, out-of-range and unplayable inputs", () => {
   ])
     expect(decodePuzzle(code)).toBeNull();
   expect(() => encodePuzzle("classic", [0, 0, 7, 6])).toThrow();
-  expect(() => encodePuzzle("sprint", [0, 0, 0, 0, 7, 5])).toThrow();
+  expect(() =>
+    encodePuzzle("sprint", [0, 0, 0, 0, 0, 0, 0, 0, 7, 5]),
+  ).toThrow();
 });

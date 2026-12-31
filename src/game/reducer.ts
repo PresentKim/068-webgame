@@ -1,10 +1,13 @@
 import { bonusPerStar, deadline, starsFor, minimumMoves } from "./rating";
 import { evaluateDigits } from "./evaluator";
 import { transferValue } from "./transfer";
-import { generatePuzzle, difficulties, type Puzzle } from "./generator";
+import { curatedPuzzle, sprintSize } from "./curation";
+import { lockedCards, repeatPuzzle } from "./repetition";
+import { linked } from "./links";
+import { encodePuzzle } from "./share";
+import { type Puzzle } from "./generator";
 
 import {
-  adjacent,
   blankRecords,
   canSubmit,
   dailyPuzzle,
@@ -23,6 +26,7 @@ export interface GameState extends GameSnapshot {
   bonusMs: number;
   runScore: number;
   lastStars: number;
+  lastBonus?: number;
   history: GameSnapshot[];
   startedAt: number;
   completedAt: number | null;
@@ -36,11 +40,14 @@ export interface Settings {
   theme: "system" | "light" | "dark";
   defaultLength: number;
   soundEnabled: boolean;
+  accessible?: boolean;
   vibrationEnabled: boolean;
 }
 export interface SaveData {
   schemaVersion: 1;
   records: Records;
+  favorites: string[];
+  recent: string[];
   currentGame: GameState;
   settings: Settings;
   statistics: {
@@ -50,6 +57,8 @@ export interface SaveData {
     totalScore: number;
     totalPlayTimeMs: number;
     bestScoreByLength: Record<number, number>;
+    starStreak: number;
+    bestStarStreak: number;
     currentStreak: number;
     longestStreak: number;
   };
@@ -59,13 +68,16 @@ export function newGame(
   retry?: Puzzle,
   mode: Mode = "classic",
   now = Date.now(),
+  solved = 0,
 ): GameState {
-  if (mode === "sprint") length = 4;
+  if (mode === "sprint") length = sprintSize(solved);
   const puzzle =
     retry ??
     (mode === "daily"
       ? dailyPuzzle(dayKey(now))
-      : generatePuzzle({ length, minInvalidDigits: difficulties.get(length) }));
+      : mode === "repeat"
+        ? repeatPuzzle(length)
+        : curatedPuzzle(length, mode === "sprint" ? solved : undefined));
   return {
     id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2),
     puzzle,
@@ -101,6 +113,8 @@ export function freshSave(): SaveData {
   return {
     schemaVersion: 1,
     records: blankRecords(),
+    favorites: [],
+    recent: [],
     currentGame,
     settings: {
       language: "auto",
@@ -116,12 +130,16 @@ export function freshSave(): SaveData {
       totalScore: 0,
       totalPlayTimeMs: 0,
       bestScoreByLength: {},
+      starStreak: 0,
+      bestStarStreak: 0,
       currentStreak: 0,
       longestStreak: 0,
     },
   };
 }
 export type Action =
+  | { type: "FAVORITE"; code: string }
+  | { type: "RESTORE_RESET"; game: GameState }
   | { type: "NEW_GAME"; game: GameState }
   | { type: "SETTINGS"; settings: Partial<Omit<Settings, "defaultLength">> }
   | { type: "TIME"; ms: number }
@@ -130,23 +148,41 @@ export type Action =
   | { type: "UNDO" | "RESET" }
   | { type: "SELECT_DIGIT" | "TRANSFER"; index: number };
 
+function remember(codes: string[], g: GameState) {
+  const code = encodePuzzle(g.mode, g.puzzle.initialDigits);
+  return [code, ...codes.filter((x) => x !== code)].slice(0, 20);
+}
 export function reducer(save: SaveData, action: Action): SaveData {
   const { currentGame: g, statistics: s, settings } = save;
   const patch = (changes: Partial<GameState>): SaveData => ({
     ...save,
     currentGame: { ...g, ...changes },
   });
+  if (action.type === "FAVORITE") {
+    const favorites = save.favorites.includes(action.code)
+      ? save.favorites.filter((c) => c !== action.code)
+      : [action.code, ...save.favorites];
+    return { ...save, favorites };
+  }
   if (action.type === "SETTINGS")
     return { ...save, settings: { ...settings, ...action.settings } };
   if (action.type === "NEW_GAME")
     return {
       ...save,
       currentGame: action.game,
+      recent: remember(save.recent, action.game),
       settings: { ...settings, defaultLength: action.game.digits.length },
       statistics: {
         ...s,
         gamesStarted: s.gamesStarted + 1,
-        currentStreak: g.status === "completed" ? s.currentStreak : 0,
+        starStreak:
+          g.status === "completed" || (g.status === "expired" && g.solved)
+            ? s.starStreak
+            : 0,
+        currentStreak:
+          g.status === "completed" || (g.status === "expired" && g.solved)
+            ? s.currentStreak
+            : 0,
       },
     };
   if (g.status !== "playing") return save;
@@ -165,6 +201,10 @@ export function reducer(save: SaveData, action: Action): SaveData {
   }
   const { digits, moveCount, selectedIndex: from, history } = g;
   switch (action.type) {
+    case "RESTORE_RESET":
+      return action.game.id === g.id && !g.moveCount
+        ? { ...save, currentGame: action.game }
+        : save;
     case "TIME":
       return {
         ...save,
@@ -172,21 +212,20 @@ export function reducer(save: SaveData, action: Action): SaveData {
       };
     case "SELECT_DIGIT":
       if (action.index === from) return patch({ selectedIndex: null });
-      return digits[action.index] > 0
+      return !lockedCards(g)(action.index) && digits[action.index] > 0
         ? patch({ selectedIndex: action.index })
         : save;
     case "TRANSFER": {
-      if (
-        from === null ||
-        (g.mode === "challenge" && !adjacent(digits.length, from, action.index))
-      )
-        return save;
+      if (from === null || !linked(g)(from, action.index)) return save;
       const next = transferValue(digits, from, action.index);
       if (!next) return save;
       // Snapshots share immutable arrays. Only successful transfers enter history.
       return patch({
         digits: next,
-        selectedIndex: next[from] ? from : null,
+        selectedIndex:
+          g.mode !== "repeat" && next[from] && !evaluateDigits(next).isValid
+            ? from
+            : null,
         moveCount: moveCount + 1,
         history: [...history, { digits, moveCount }],
       });
@@ -211,6 +250,7 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const { score } = evaluateDigits(digits);
       const records = { ...save.records };
       const perfect = score === g.puzzle.solution.maxScore;
+      const stars = perfect ? starsFor(g, minimumMoves(g.puzzle, g.mode)) : 1;
       let currentGame: GameState = {
         ...g,
         status: "completed",
@@ -219,11 +259,12 @@ export function reducer(save: SaveData, action: Action): SaveData {
       };
       if (g.mode === "sprint") {
         if (action.next?.mode !== "sprint") return save;
-        const stars = starsFor(g, minimumMoves(g.puzzle, g.mode));
+        const lastBonus = (stars - 1) * bonusPerStar(digits.length);
         currentGame = {
           ...action.next,
           lastStars: stars,
-          bonusMs: g.bonusMs + (stars - 1) * bonusPerStar,
+          lastBonus,
+          bonusMs: g.bonusMs + lastBonus,
           runScore: g.runScore + score,
           startedAt: g.startedAt,
           solved: g.solved + 1,
@@ -247,20 +288,31 @@ export function reducer(save: SaveData, action: Action): SaveData {
           };
       } else if (g.mode === "challenge" && perfect) records.challenge++;
       else if (
-        g.mode === "efficiency" &&
-        starsFor(g, minimumMoves(g.puzzle, g.mode)) === 3
+        (g.mode === "broken" ||
+          g.mode === "direction" ||
+          g.mode === "repeat") &&
+        perfect
       )
-        records.efficiency++;
+        records[g.mode]++;
+      else if (g.mode === "efficiency" && stars === 3) records.efficiency++;
+      const starStreak = stars === 3 ? s.starStreak + 1 : 0;
       const currentStreak = perfect ? s.currentStreak + 1 : 0;
       return {
         ...save,
         currentGame,
+        recent:
+          g.mode === "sprint"
+            ? remember(save.recent, currentGame)
+            : save.recent,
+        settings: { ...settings, defaultLength: currentGame.digits.length },
         records,
         statistics: {
           ...s,
           gamesStarted: s.gamesStarted + Number(g.mode === "sprint"),
           gamesCompleted: s.gamesCompleted + 1,
           perfectGames: s.perfectGames + Number(perfect),
+          starStreak,
+          bestStarStreak: Math.max(s.bestStarStreak, starStreak),
           currentStreak,
           longestStreak: Math.max(currentStreak, s.longestStreak),
           totalScore: s.totalScore + score,

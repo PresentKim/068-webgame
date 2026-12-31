@@ -1,12 +1,15 @@
 import {
   Layers,
+  LockKeyhole,
+  Compass,
   CalendarDays,
   Timer,
   Route,
+  Unlink,
   Target,
   Check,
 } from "lucide-react";
-import { modes, type Mode, budget, dayKey } from "../game/modes";
+import { type Mode, budget, dayKey } from "../game/modes";
 import type { GameState } from "../game/reducer";
 import { useText } from "../i18n";
 import { StarStrip } from "./Rating";
@@ -16,6 +19,9 @@ const icons = {
   daily: CalendarDays,
   sprint: Timer,
   challenge: Route,
+  repeat: LockKeyhole,
+  direction: Compass,
+  broken: Unlink,
   efficiency: Target,
 };
 export function ModePicker({
@@ -28,20 +34,35 @@ export function ModePicker({
   const t = useText();
   return (
     <div className="modeList">
-      {modes.map((m) => {
-        const Icon = icons[m];
-        return (
-          <button key={m} aria-pressed={m === mode} onClick={() => choose(m)}>
-            <Icon />
-            <div>
-              <b>{t.modes[m][0]}</b>
+      {(
+        [
+          ["classic"],
+          ["challenge", "repeat", "direction", "broken"],
+          ["daily", "efficiency", "sprint"],
+        ] as const
+      ).map((group, i) => (
+        <section className="modeGroup" key={group[0]}>
+          {i > 0 && <h3>{i === 1 ? t.challenges : t.moreModes}</h3>}
+          {group.map((m) => {
+            const Icon = icons[m];
+            return (
+              <button
+                key={m}
+                aria-pressed={m === mode}
+                onClick={() => choose(m)}
+              >
+                <Icon />
+                <div>
+                  <b>{t.modes[m][0]}</b>
 
-              <p>{t.modes[m][1]}</p>
-            </div>
-            {mode === m && <Check />}
-          </button>
-        );
-      })}
+                  <p>{t.modes[m][1]}</p>
+                </div>
+                {mode === m && <Check />}
+              </button>
+            );
+          })}
+        </section>
+      ))}
     </div>
   );
 }
@@ -64,6 +85,12 @@ export function ModeInfo({ g, seconds }: { g: GameState; seconds: number }) {
           <>
             {day} <b>{day === dayKey(Date.now()) ? t.todayPuzzle : t.past}</b>
           </>
+        ) : g.mode === "repeat" ? (
+          t.repeatRule
+        ) : g.mode === "direction" ? (
+          t.directionRule
+        ) : g.mode === "broken" ? (
+          t.links
         ) : g.mode === "challenge" ? (
           <>{t.neighbors}</>
         ) : g.mode === "efficiency" ? (
@@ -86,7 +113,11 @@ export function ModeInfo({ g, seconds }: { g: GameState; seconds: number }) {
         <div role="status" className="bonus" key={g.id}>
           <span>{t.lastRound}</span>
           <StarStrip count={g.lastStars} />
-          <b>{t.seconds(((g.lastStars - 1) * bonusPerStar) / 1000)}</b>
+          <b>
+            {t.seconds(
+              (g.lastBonus ?? (g.lastStars - 1) * bonusPerStar(4)) / 1000,
+            )}
+          </b>
         </div>
       )}
     </>

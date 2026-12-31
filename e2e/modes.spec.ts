@@ -3,6 +3,10 @@ import { calculateOptimalSolution } from "../src/game/solver";
 async function choose(page: Page, name: string) {
   await page.locator(".chooseMode").click();
   await page.locator(".modeList").getByText(name, { exact: true }).click();
+  if (name === "타임 어택") {
+    await page.locator("dialog .primary").click();
+    await expect(page.locator("dialog")).not.toBeVisible({ timeout: 7500 });
+  }
 }
 async function solve(page: Page) {
   const tiles = page.locator(".tile");
@@ -24,7 +28,8 @@ async function solve(page: Page) {
       digits[i]--;
       digits[j]++;
     }
-    if (digits[i]) await tiles.nth(i).click();
+    if ((await tiles.nth(i).getAttribute("aria-pressed")) === "true")
+      await tiles.nth(i).click();
   }
   await page.getByText("제출", { exact: true }).click();
 }
@@ -49,7 +54,7 @@ test("challenge uses only grid edges and restores after reload", async ({
 }) => {
   await page.goto("/");
   await page.getByText("새 게임 시작", { exact: true }).click();
-  await choose(page, "도전");
+  await choose(page, "거리의 제약");
   await expect(page.locator(".tiles .tile")).toHaveCount(6);
   const tiles = page.locator(".tile");
   const a = (await tiles.locator("b").allTextContents()).map(Number);
@@ -106,7 +111,16 @@ test("all modes share Challenge card geometry for each board size", async ({
       }),
     );
   const reference = new Map<number, Awaited<ReturnType<typeof layout>>>();
-  for (const mode of ["도전", "클래식", "효율성", "데일리", "타임 어택"]) {
+  for (const mode of [
+    "거리의 제약",
+    "반복의 제약",
+    "방향의 제약",
+    "끊어진 연결",
+    "클래식",
+    "효율성",
+    "데일리",
+    "타임 어택",
+  ]) {
     await choose(page, mode);
     const counts =
       mode === "데일리" ? [6] : mode === "타임 어택" ? [4] : [4, 6, 8, 10, 12];
@@ -120,7 +134,7 @@ test("all modes share Challenge card geometry for each board size", async ({
       }
       const cards = await layout();
       expect(cards).toHaveLength(count);
-      if (mode === "도전") {
+      if (mode === "거리의 제약") {
         expect(new Set(cards.map((c) => c[1])).size).toBe(count === 12 ? 4 : 2);
         reference.set(count, cards);
       } else expect(cards).toEqual(reference.get(count));

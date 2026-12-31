@@ -2,15 +2,7 @@ import { ArrowRight, Play } from "lucide-react";
 import { points } from "../game/evaluator";
 import { useText } from "../i18n";
 
-export function Welcome({
-  start,
-  resume,
-  savedLabel,
-}: {
-  start: () => void;
-  resume: () => void;
-  savedLabel?: string;
-}) {
+export function Welcome({ start }: { start: () => void }) {
   const t = useText();
   return (
     <section className="welcome" aria-labelledby="welcome-title">
@@ -36,11 +28,6 @@ export function Welcome({
         <Play size={18} fill="currentColor" />
         {t.play}
       </button>
-      {savedLabel && (
-        <button className="resume" onClick={resume}>
-          {savedLabel}
-        </button>
-      )}
     </section>
   );
 }

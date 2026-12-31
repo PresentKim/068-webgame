@@ -6,6 +6,9 @@ import type { GameState } from "./reducer";
 export const modes = [
   "classic",
   "challenge",
+  "repeat",
+  "direction",
+  "broken",
   "daily",
   "efficiency",
   "sprint",
@@ -46,6 +49,9 @@ export function goalHint(g: GameState) {
   return "";
 }
 export interface Records {
+  repeat: number;
+  direction: number;
+  broken: number;
   challenge: number;
   efficiency: number;
   sprint: number;
@@ -53,6 +59,9 @@ export interface Records {
   daily: Record<string, { score: number; moves: number }>;
 }
 export const blankRecords = (): Records => ({
+  repeat: 0,
+  direction: 0,
+  broken: 0,
   challenge: 0,
   efficiency: 0,
   sprint: 0,

@@ -12,7 +12,7 @@ it("keeps history, restores progress and supports lower scores", () => {
   expect(reducer(save, { type: "SUBMIT", now: 1 })).toBe(save);
   expect(reducer(selected, { type: "TRANSFER", index: 1 })).toBe(selected);
   const moved = reducer(selected, { type: "TRANSFER", index: 2 });
-  expect(moved.currentGame.selectedIndex).toBe(1);
+  expect(moved.currentGame.selectedIndex).toBeNull();
   expect(restore(JSON.stringify(moved))).toEqual(moved);
   expect(reducer(moved, { type: "UNDO" })).toEqual(save);
   expect(reducer(moved, { type: "RESET" })).toEqual(save);

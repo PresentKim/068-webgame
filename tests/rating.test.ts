@@ -1,4 +1,5 @@
 import { it, expect } from "vitest";
+import { connections } from "../src/game/links";
 import { adjacent, duration } from "../src/game/modes";
 import { starsFor, minimumMoves, deadline } from "../src/game/rating";
 import { calculateOptimalSolution } from "../src/game/solver";
@@ -86,4 +87,41 @@ it("carries each bonus across the old deadline, reload and reset", () => {
     reducer(save, { type: "EXPIRE", now: t + duration + 6000 }).currentGame
       .status,
   ).toBe("expired");
+});
+
+it("matches reverse BFS on both orientations of every four-card direction board", () => {
+  for (const seed of [
+    [0, 0, 0, 0],
+    [1, 0, 0, 0],
+  ]) {
+    const edge = connections("direction", seed);
+    const queue: number[][] = [];
+    const distances = new Map<string, number>();
+    for (let i = 0; i < 10000; i++) {
+      const digits = String(i).padStart(4, "0").split("").map(Number);
+      const e = evaluateDigits(digits);
+      if (
+        e.isValid &&
+        e.score === calculateOptimalSolution(e.total, 4)?.maxScore
+      ) {
+        queue.push(digits);
+        distances.set(digits.join(), 0);
+      }
+    }
+    for (const digits of queue) {
+      const distance = distances.get(digits.join())!;
+      if (connections("direction", digits)(0, 1) === edge(0, 1))
+        expect(minimumMoves(puzzle(digits), "direction")).toBe(distance);
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++) {
+          if (!edge(j, i)) continue;
+          const previous = transferValue(digits, i, j);
+          if (previous && !distances.has(previous.join())) {
+            distances.set(previous.join(), distance + 1);
+            queue.push(previous);
+          }
+        }
+    }
+    expect(queue.length).toBeGreaterThan(3000);
+  }
 });

@@ -3,14 +3,16 @@ import { evaluateDigits } from "../game/evaluator";
 import { difficulties } from "../game/generator";
 import { calculateOptimalSolution } from "../game/solver";
 import {
-  adjacent,
   blankRecords,
   canSubmit,
   dailyPuzzle,
   dayKey,
   modes,
 } from "../game/modes";
-import { deadline, bonusPerStar } from "../game/rating";
+import { decodePuzzle } from "../game/share";
+import { repeatPlan, lockedCards } from "../game/repetition";
+import { linked } from "../game/links";
+import { deadline } from "../game/rating";
 export const key = "068:save:v1";
 const natural = (n: number) => Number.isSafeInteger(n) && n >= 0;
 
@@ -25,7 +27,19 @@ export function restore(raw: string | null): SaveData {
       g.solved = 0;
     }
     data.records ??= blankRecords();
+    // Older streaks counted top scores regardless of moves.
+    s.starStreak ??= 0;
+    s.bestStarStreak ??= 0;
+    if (typeof settings.accessible !== "boolean") delete settings.accessible;
+    for (const list of ["favorites", "recent"] as const) {
+      data[list] = Array.isArray(data[list])
+        ? data[list].filter((c) => typeof c === "string" && decodePuzzle(c))
+        : [];
+    }
     const r = data.records;
+    r.repeat ??= 0;
+    r.direction ??= 0;
+    r.broken ??= 0;
     r.sprintScore ??= 0;
     g.runScore ??= 0;
     g.bonusMs ??= 0;
@@ -33,13 +47,22 @@ export function restore(raw: string | null): SaveData {
     if (
       ![g.runScore, g.bonusMs, g.lastStars, r.sprintScore].every(natural) ||
       g.lastStars > 3 ||
-      g.bonusMs % bonusPerStar ||
-      g.bonusMs > 2 * g.solved * bonusPerStar
+      g.bonusMs % 1000 ||
+      (g.lastBonus !== undefined && !natural(g.lastBonus)) ||
+      g.bonusMs > 8000 * g.solved
     )
       throw Error();
     if (
       !modes.includes(g.mode) ||
-      ![r.challenge, r.efficiency, r.sprint, g.solved].every(natural) ||
+      ![
+        r.repeat,
+        r.direction,
+        r.broken,
+        r.challenge,
+        r.efficiency,
+        r.sprint,
+        g.solved,
+      ].every(natural) ||
       !r.daily ||
       typeof r.daily !== "object" ||
       Array.isArray(r.daily) ||
@@ -50,7 +73,7 @@ export function restore(raw: string | null): SaveData {
       settings.language = "auto";
     const n = settings.defaultLength;
     if (
-      (g.mode === "sprint" && n !== 4) ||
+      (g.mode === "sprint" && n > 8) ||
       (g.dailyPractice !== undefined &&
         (typeof g.dailyPractice !== "boolean" || g.mode !== "daily")) ||
       (g.mode === "daily" && n !== 6) ||
@@ -87,6 +110,8 @@ export function restore(raw: string | null): SaveData {
         s.perfectGames,
         s.totalScore,
         s.totalPlayTimeMs,
+        s.starStreak,
+        s.bestStarStreak,
         s.currentStreak,
         s.longestStreak,
       ].every(natural) ||
@@ -122,6 +147,13 @@ export function restore(raw: string | null): SaveData {
     // Expand saves made before one-unit moves, including undo snapshots.
     const legacy = "transferAmount" in g;
     const history: typeof g.history = [];
+    if (
+      g.mode === "repeat" &&
+      (!repeatPlan(g.puzzle) ||
+        (g.selectedIndex !== null && lockedCards(g)(g.selectedIndex)))
+    )
+      throw Error();
+    const connected = linked(g);
     let prev = initialDigits;
     for (const [i, snapshot] of [...g.history, g].entries()) {
       const d = snapshot.digits;
@@ -133,13 +165,14 @@ export function restore(raw: string | null): SaveData {
         d.filter((v, j) => v !== prev[j]).length !== (i ? 2 : 0)
       )
         throw Error();
-      if (i && g.mode === "challenge") {
-        const [a, b] = d.map((_, j) => j).filter((j) => d[j] !== prev[j]);
-        if (!adjacent(n, a, b)) throw Error();
-      }
       if (i) {
         const from = d.findIndex((v, j) => v < prev[j]),
           to = d.findIndex((v, j) => v > prev[j]);
+        if (g.mode === "repeat") {
+          const prior = g.history[i - 2]?.digits;
+          if (prior && (prior[from] !== prev[from] || prior[to] !== prev[to]))
+            throw Error();
+        } else if (!connected(from, to)) throw Error();
         const amount = d[to] - prev[to];
         if (!legacy && amount !== 1) throw Error();
         for (let step = 0; step < amount; step++) {

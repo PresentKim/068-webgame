@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { Star, LockKeyhole } from "lucide-react";
 import { useMemo } from "react";
 import type { GameState } from "../game/reducer";
 import { minimumMoves, starsFor } from "../game/rating";
@@ -27,7 +27,11 @@ export function StarStrip({
     >
       {t.criteria.map((text, i) => (
         <span key={i} className={i < count ? "earned" : ""} title={text}>
-          <Star className="slot" aria-hidden />
+          {values && i === 2 && count === 1 ? (
+            <LockKeyhole className="slot" aria-hidden />
+          ) : (
+            <Star className="slot" aria-hidden />
+          )}
           {i < count && (
             <Star className="award" fill="currentColor" aria-hidden />
           )}
@@ -49,7 +53,9 @@ export function Rating({ game, score }: { game: GameState; score: number }) {
       values={[
         null,
         score + "/" + game.puzzle.solution.maxScore,
-        game.moveCount + "/" + minimum,
+        score === game.puzzle.solution.maxScore
+          ? game.moveCount + "/" + minimum
+          : "—",
       ]}
     />
   );

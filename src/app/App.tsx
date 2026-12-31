@@ -10,15 +10,19 @@ import {
   Check,
   Layers,
   Share2,
+  Lightbulb,
+  Bookmark,
+  History,
 } from "lucide-react";
 import { Share } from "../components/Share";
-import { decodePuzzle } from "../game/share";
+import { encodePuzzle, decodePuzzle } from "../game/share";
 import { Board } from "../components/Board";
 import { Welcome } from "../components/Welcome";
 import { Modal } from "../components/Modal";
 import {
   newGame,
   reducer,
+  type GameState,
   type Settings as Preferences,
 } from "../game/reducer";
 import { difficulties } from "../game/generator";
@@ -27,16 +31,26 @@ import { evaluateDigits, points } from "../game/evaluator";
 import { transferValue } from "../game/transfer";
 import { load, persist } from "../storage/gameStorage";
 
-import { type Mode, dayKey, adjacent, canSubmit, columns } from "../game/modes";
-import { deadline } from "../game/rating";
+import { type Mode, dayKey, canSubmit, columns } from "../game/modes";
+import { starsFor, minimumMoves, deadline } from "../game/rating";
 import { Rating } from "../components/Rating";
 import { ModePicker, ModeInfo } from "../components/Modes";
 import { resolveLanguage, messages, TranslationContext } from "../i18n";
 
+import { feedback } from "./feedback";
+import { Home, LibraryPanel, CodeForm } from "../components/Home";
+import { Hint, Replay } from "../components/Review";
+import { Install } from "../components/Install";
+import { linked } from "../game/links";
 const logo = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href;
 
 type DialogName =
   | ""
+  | "code"
+  | "library"
+  | "hint"
+  | "replay"
+  | "countdown"
   | "share"
   | "shared"
   | "help"
@@ -46,20 +60,7 @@ type DialogName =
   | "picker"
   | "size"
   | "newGame";
-let audio: AudioContext | undefined;
-function feedback(settings: Preferences) {
-  if (settings.vibrationEnabled) navigator.vibrate?.(20);
-  if (settings.soundEnabled && window.AudioContext) {
-    audio ??= new AudioContext();
-    const tone = audio.createOscillator(),
-      gain = audio.createGain();
-    gain.gain.value = 0.09;
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.1);
-    tone.connect(gain).connect(audio.destination);
-    tone.start();
-    tone.stop(audio.currentTime + 0.11);
-  }
-}
+
 export default function App() {
   const [save, dispatch] = useReducer(reducer, undefined, load);
   const { currentGame: g, statistics: s, settings } = save;
@@ -76,28 +77,32 @@ export default function App() {
   }, [lang, t]);
   const n = g.digits.length,
     done = g.status !== "playing";
-  const { score } = evaluateDigits(g.digits);
+  const { score, isValid } = evaluateDigits(g.digits);
   const [welcome, setWelcome] = useState(true);
   const [codes] = useState(() =>
     new URLSearchParams(location.search).getAll("p"),
   );
-  const [incoming] = useState(() =>
+  const [incoming, setIncoming] = useState(() =>
     codes.length === 1 ? decodePuzzle(codes[0]) : null,
   );
   const [modal, open] = useState<DialogName>(codes.length ? "shared" : "");
   const [pending, setPending] = useState({ length: n, mode: g.mode });
   const sprint = g.mode === "sprint";
   const daily = g.mode === "daily";
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
   const seconds = Math.max(0, Math.ceil((deadline(g) - now) / 1000));
-  const [error, warn] = useState<"" | "zero" | "neighbor" | "tooMuch">("");
+  const [error, warn] = useState<
+    "" | "zero" | "neighbor" | "tooMuch" | "brokenPath" | "wrongDirection"
+  >("");
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     setOffline(!persist(save));
   }, [save]);
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
-  }, [settings.theme]);
+    document.documentElement.dataset.accessible = String(!!settings.accessible);
+  }, [settings.theme, settings.accessible]);
   const last = useRef(Date.now());
   function tick() {
     if (welcome) return;
@@ -126,22 +131,56 @@ export default function App() {
       if (time >= deadline(g)) {
         tick();
         dispatch({ type: "EXPIRE", now: time });
-        if (!welcome) open("result");
+        if (!welcome && countdown === null) open("result");
       }
     }
     update();
     const id = setInterval(update, 200);
     return () => clearInterval(id);
-  }, [welcome, sprint, done, g.startedAt, g.bonusMs]);
-  function beginClassic() {
-    // Reuse the introductory puzzle only before the very first game.
-    const puzzle = s.gamesStarted === 0 ? g.puzzle : undefined;
-    dispatch({ type: "NEW_GAME", game: newGame(6, puzzle, "classic") });
+  }, [welcome, sprint, done, g.startedAt, g.bonusMs, countdown]);
+
+  const [reset, setReset] = useState<GameState | null>(null);
+  const code = encodePuzzle(g.mode, g.puzzle.initialDigits);
+  const saved = save.favorites.includes(code);
+  const toggle = (code: string) => dispatch({ type: "FAVORITE", code });
+  const [queued, queue] = useState<GameState | null>(null);
+  useEffect(() => {
+    if (!reset) return;
+    const timer = setTimeout(() => setReset(null), 5000);
+    return () => clearTimeout(timer);
+  }, [reset]);
+  function launch(game: GameState) {
+    tick();
+    setReset(null);
+    setNow(game.startedAt);
+    dispatch({ type: "NEW_GAME", game });
     setWelcome(false);
+    warn("");
+    open("");
+  }
+  useEffect(() => {
+    if (countdown === null || !queued) return;
+    const timer = setTimeout(
+      () => {
+        if (countdown > 0) setCountdown(countdown - 1);
+        else {
+          launch({ ...queued, startedAt: Date.now() });
+          setCountdown(null);
+          queue(null);
+        }
+      },
+      countdown ? 1000 : 350,
+    );
+    return () => clearTimeout(timer);
+  }, [countdown, queued]);
+  function prepare(game: GameState) {
+    if (game.mode === "sprint") {
+      queue(game);
+      setCountdown(3);
+      open("countdown");
+    } else launch(game);
   }
   function start(length: number, retry = false, mode: Mode = g.mode) {
-    setNow(Date.now());
-    tick();
     const practice = retry && g.dailyPractice;
     const game = newGame(
       length,
@@ -149,18 +188,27 @@ export default function App() {
       mode,
     );
     if (practice) game.dailyPractice = true;
-    dispatch({ type: "NEW_GAME", game });
-    warn("");
-    open("");
+    prepare(game);
   }
   function request(length: number, mode: Mode = g.mode) {
-    if (!done && (g.moveCount || sprint)) {
+    if (
+      mode === "sprint" ||
+      (!done && (g.moveCount || sprint || reset || (welcome && s.gamesStarted)))
+    ) {
       setPending({
         length: mode === "daily" ? 6 : mode === "sprint" ? 4 : length,
         mode,
       });
       open("newGame");
     } else start(length, false, mode);
+  }
+  function resume() {
+    setWelcome(false);
+    if (done) open("result");
+  }
+  function chooseCode(code: string) {
+    setIncoming(decodePuzzle(code));
+    open("shared");
   }
   function tile(index: number) {
     warn("");
@@ -169,15 +217,30 @@ export default function App() {
       if (!g.digits[index]) return warn("zero");
       dispatch({ type: "SELECT_DIGIT", index });
     } else {
-      if (g.mode === "challenge" && !adjacent(n, from, index))
-        return warn("neighbor");
-      if (!transferValue(g.digits, from, index)) return warn("tooMuch");
+      if (!linked(g)(from, index))
+        return warn(
+          g.mode === "direction"
+            ? "wrongDirection"
+            : g.mode === "broken"
+              ? "brokenPath"
+              : "neighbor",
+        );
+      const next = transferValue(g.digits, from, index);
+      if (!next) return warn("tooMuch");
+      setReset(null);
       dispatch({ type: "TRANSFER", index });
-      feedback(settings);
+      feedback(
+        settings,
+        [from, index].some(
+          (i) => !points.has(g.digits[i]) && points.has(next[i]),
+        ),
+      );
     }
   }
   function close() {
-    if (modal === "shared") {
+    setCountdown(null);
+    queue(null);
+    if (modal === "shared" && codes.length) {
       const url = new URL(location.href);
       url.searchParams.delete("p");
       history.replaceState(history.state, "", url);
@@ -189,10 +252,8 @@ export default function App() {
     const { mode, puzzle } = incoming;
     const game = newGame(puzzle.initialDigits.length, puzzle, mode);
     if (mode === "daily") game.dailyPractice = true;
-    setNow(game.startedAt);
-    dispatch({ type: "NEW_GAME", game });
-    setWelcome(false);
     close();
+    prepare(game);
   }
   const settingsAction = (changes: Partial<Preferences>) =>
     dispatch({ type: "SETTINGS", settings: changes });
@@ -201,9 +262,29 @@ export default function App() {
       <header>
         <div className="row shell">
           <h1>
-            <img src={logo} alt="068" width="52" height="52" />
+            <button
+              disabled={welcome}
+              title={t.home}
+              onClick={() => {
+                tick();
+                setWelcome(true);
+                warn("");
+              }}
+            >
+              <img src={logo} alt="068" width="52" height="52" />
+            </button>
           </h1>
           <nav>
+            {!welcome && (
+              <button
+                aria-pressed={saved}
+                title={saved ? t.remove : t.add}
+                aria-label={saved ? t.remove : t.add}
+                onClick={() => toggle(code)}
+              >
+                <Bookmark fill={saved ? "currentColor" : "none"} />
+              </button>
+            )}
             {!welcome && (
               <button
                 aria-label={t.share}
@@ -234,20 +315,30 @@ export default function App() {
           </nav>
         </div>
       </header>
-      <main className="shell">
+      <main className={"shell" + (!welcome && n === 12 ? " compact" : "")}>
         {welcome ? (
-          <Welcome
-            start={beginClassic}
-            savedLabel={
-              s.gamesStarted
-                ? (done ? t.previous : t.resume) + " · " + modes[g.mode][0]
-                : undefined
-            }
-            resume={() => {
-              setWelcome(false);
-              if (done) open("result");
-            }}
-          />
+          s.gamesStarted ? (
+            <Home
+              save={save}
+              show={open}
+              start={() => request(6, "classic")}
+              resume={resume}
+              daily={() =>
+                daily &&
+                !g.dailyPractice &&
+                dayKey(g.startedAt) === dayKey(Date.now())
+                  ? resume()
+                  : request(6, "daily")
+              }
+            />
+          ) : (
+            <>
+              <Welcome start={() => launch(newGame(6, g.puzzle))} />
+              <button className="entryCode" onClick={() => open("code")}>
+                {t.code}
+              </button>
+            </>
+          )
         ) : (
           <>
             <div className="row toolbar">
@@ -281,7 +372,7 @@ export default function App() {
             </div>
             <ModeInfo g={g} seconds={done ? 0 : seconds} />
             <Board game={g} error={error ? t[error] : ""} onTile={tile} />
-            <div className="actions">
+            <div className={"actions" + (!done && isValid ? " ready" : "")}>
               <button
                 disabled={done || !g.history.length}
                 onClick={() => {
@@ -293,9 +384,10 @@ export default function App() {
                 {t.undo}
               </button>
               <button
-                disabled={done}
+                disabled={done || !g.moveCount}
                 onClick={() => {
                   warn("");
+                  setReset(g);
                   dispatch({ type: "RESET" });
                 }}
               >
@@ -309,11 +401,18 @@ export default function App() {
                   if (!done) {
                     tick();
                     const time = Date.now();
+                    if (!sprint || time < deadline(g))
+                      feedback(
+                        settings,
+                        false,
+                        starsFor(g, minimumMoves(g.puzzle, g.mode)),
+                      );
+                    setReset(null);
                     dispatch({
                       type: "SUBMIT",
                       now: time,
                       next: sprint
-                        ? newGame(4, undefined, "sprint", time)
+                        ? newGame(4, undefined, "sprint", time, g.solved + 1)
                         : undefined,
                     });
                     warn("");
@@ -324,6 +423,43 @@ export default function App() {
               >
                 <Check />
                 {done ? t.view : t.submit}
+              </button>
+            </div>
+            {reset && !done && (
+              <div className="undoReset" role="status">
+                {t.resetMessage}
+                <button
+                  onClick={() => {
+                    dispatch({ type: "RESTORE_RESET", game: reset });
+                    setReset(null);
+                    warn("");
+                  }}
+                >
+                  {t.undoReset}
+                </button>
+              </div>
+            )}
+            <div className="extras">
+              {!done && !sprint && (
+                <button onClick={() => open("hint")}>
+                  <Lightbulb />
+                  {t.hint}
+                </button>
+              )}
+              {g.moveCount > 0 && (
+                <button onClick={() => open("replay")}>
+                  <History />
+                  {t.replay}
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  tick();
+                  setWelcome(true);
+                  warn("");
+                }}
+              >
+                {t.home}
               </button>
             </div>
           </>
@@ -341,6 +477,17 @@ export default function App() {
           }
           close={close}
         >
+          {modal === "code" && <CodeForm choose={chooseCode} />}
+          {modal === "library" && (
+            <LibraryPanel save={save} choose={chooseCode} toggle={toggle} />
+          )}
+          {modal === "hint" && <Hint game={g} />}
+          {modal === "replay" && <Replay game={g} />}
+          {modal === "countdown" && (
+            <strong className="countdown" role="status">
+              {countdown || t.go}
+            </strong>
+          )}
           {modal === "shared" &&
             (incoming ? (
               <>
@@ -443,6 +590,16 @@ export default function App() {
                 </select>
               </label>
               <label className="row">
+                {t.accessible}
+                <input
+                  type="checkbox"
+                  checked={!!settings.accessible}
+                  onChange={(e) =>
+                    settingsAction({ accessible: e.target.checked })
+                  }
+                />
+              </label>
+              <label className="row">
                 {t.sound}
                 <input
                   type="checkbox"
@@ -462,10 +619,14 @@ export default function App() {
                   }
                 />
               </label>
+              <Install />
             </>
           )}
           {modal === "stats" && (
             <>
+              <p>
+                {t.streak} · {s.starStreak} / {t.longest} · {s.bestStarStreak}
+              </p>
               <p>{t.summary(s.gamesCompleted, s.perfectGames)}</p>
               <p>
                 {t.playTime(
@@ -474,7 +635,14 @@ export default function App() {
                 )}
               </p>
               <h3>{t.records}</h3>
+              <p>
+                {modes.repeat[0]} · {t.solved(save.records.repeat)} /{" "}
+                {modes.direction[0]} · {t.solved(save.records.direction)}
+              </p>
               <p>{t.wins(save.records.challenge, save.records.efficiency)}</p>
+              <p>
+                {modes.broken[0]} · {t.solved(save.records.broken)}
+              </p>
               <p>
                 {t.other(
                   Object.keys(save.records.daily).length,
@@ -497,7 +665,10 @@ export default function App() {
           )}
           {modal === "newGame" && (
             <>
-              <p>{t.confirm(modes[pending.mode][0], pending.length)}</p>
+              {pending.mode === "sprint" && <p>{modes.sprint[1]}</p>}
+              {!done && (welcome || g.moveCount > 0 || reset || sprint) && (
+                <p>{t.confirm(modes[pending.mode][0], pending.length)}</p>
+              )}
               <button
                 className="primary"
                 onClick={() => start(pending.length, false, pending.mode)}
@@ -543,10 +714,23 @@ export default function App() {
             </>
           )}
           {modal === "result" && (
-            <button onClick={() => open("share")}>
-              <Share2 />
-              {t.share}
-            </button>
+            <>
+              <div className="row">
+                {g.moveCount > 0 && (
+                  <button onClick={() => open("replay")}>
+                    <History />
+                    {t.replay}
+                  </button>
+                )}
+                <button onClick={() => open("share")}>
+                  <Share2 />
+                  {t.share}
+                </button>
+              </div>
+              <p className="streak">
+                {t.streak} · {s.starStreak}
+              </p>
+            </>
           )}
         </Modal>
       )}

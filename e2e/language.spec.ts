@@ -44,14 +44,20 @@ test("English fits a narrow screen across all modes", async ({ page }) => {
   await page.getByText("Start new game", { exact: true }).click();
   for (const name of [
     "Classic",
-    "Challenge",
+    "Distance limit",
+    "Repetition limit",
+    "Direction limit",
+    "Broken Links",
     "Daily",
     "Efficiency",
     "Time Attack",
   ]) {
     await page.locator(".chooseMode").click();
     await page.getByText(name, { exact: true }).last().click();
-    await expect(page.locator(".chooseMode")).toHaveText(name);
+    if (name === "Time Attack") await page.locator("dialog .primary").click();
+    await expect(page.locator(".chooseMode")).toHaveText(name, {
+      timeout: 7500,
+    });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

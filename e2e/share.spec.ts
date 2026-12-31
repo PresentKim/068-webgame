@@ -7,7 +7,7 @@ test("share the initial Challenge after moving and preserve progress when declin
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/?p=PCAAx2o");
-  await expect(page.locator("dialog")).toContainText("도전");
+  await expect(page.locator("dialog")).toContainText("거리의 제약");
   await page.getByText("시작하기", { exact: true }).click();
   await expect(page.locator(".tile b")).toHaveText("408899959199".split(""));
   await page.locator(".tile").nth(0).click();
